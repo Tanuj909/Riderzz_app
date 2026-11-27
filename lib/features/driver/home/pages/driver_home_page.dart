@@ -1006,11 +1006,11 @@ class _DriverHomePageState extends State<DriverHomePage> {
                   driverProvider.profile!.upiId!.trim().isEmpty)) ...[
             const SizedBox(height: 16),
             Container(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
               decoration: BoxDecoration(
                 color: const Color(0xFFFFF9F3),
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: const Color(0xFFFFEAD2)),
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: const Color(0xFFFFEAD2), width: 1.2),
                 boxShadow: const [
                   BoxShadow(
                     color: Color(0x05121214),
@@ -1020,23 +1020,27 @@ class _DriverHomePageState extends State<DriverHomePage> {
                 ],
               ),
               child: Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
                   Container(
-                    padding: const EdgeInsets.all(10),
+                    width: 36,
+                    height: 36,
                     decoration: const BoxDecoration(
                       color: Color(0xFFFFEAD2),
                       shape: BoxShape.circle,
                     ),
+                    alignment: Alignment.center,
                     child: const Icon(
                       Icons.warning_amber_rounded,
                       color: Color(0xFFE2A03F),
                       size: 20,
                     ),
                   ),
-                  const SizedBox(width: 14),
+                  const SizedBox(width: 12),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
                       children: [
                         Text(
                           'UPI ID Not Set',
@@ -1046,56 +1050,65 @@ class _DriverHomePageState extends State<DriverHomePage> {
                             fontWeight: FontWeight.w800,
                           ),
                         ),
-                        const SizedBox(height: 3),
+                        const SizedBox(height: 2),
                         Text(
                           'Configure UPI ID to receive payments directly using QR Code.',
                           style: GoogleFonts.outfit(
                             color: const Color(0xFF64748B),
                             fontSize: 11,
                             fontWeight: FontWeight.w500,
+                            height: 1.25,
                           ),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
                         ),
                       ],
                     ),
                   ),
                   const SizedBox(width: 10),
-                  TextButton(
-                    onPressed: () {
-                      showDialog(
-                        context: context,
-                        barrierDismissible: false,
-                        builder: (context) => UpdateDriverProfileDialog(
-                          profile: driverProvider.profile!,
+                  SizedBox(
+                    height: 32,
+                    child: ElevatedButton(
+                      onPressed: () {
+                        showDialog(
+                          context: context,
+                          barrierDismissible: false,
+                          builder: (context) => UpdateDriverProfileDialog(
+                            profile: driverProvider.profile!,
+                          ),
+                        ).then((updated) {
+                          if (!context.mounted) return;
+                          if (updated == true) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text('Profile details updated successfully!'),
+                                backgroundColor: Color(0xFF1C9A5B),
+                              ),
+                            );
+                            context.read<DriverHomeProvider>().fetchDriverProfile();
+                          }
+                        });
+                      },
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFFE2A03F),
+                        foregroundColor: Colors.white,
+                        elevation: 0,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
                         ),
-                      ).then((updated) {
-                        if (!context.mounted) return;
-                        if (updated == true) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text('Profile details updated successfully!'),
-                              backgroundColor: Color(0xFF1C9A5B),
-                            ),
-                          );
-                          context.read<DriverHomeProvider>().fetchDriverProfile();
-                        }
-                      });
-                    },
-                    style: TextButton.styleFrom(
-                      backgroundColor: const Color(0xFFE2A03F),
-                      foregroundColor: Colors.white,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 0,
+                        ),
+                        minimumSize: const Size(0, 32),
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                       ),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 10,
-                      ),
-                    ),
-                    child: Text(
-                      'Update',
-                      style: GoogleFonts.outfit(
-                        fontWeight: FontWeight.w700,
-                        fontSize: 12,
+                      child: Text(
+                        'Update',
+                        style: GoogleFonts.outfit(
+                          fontWeight: FontWeight.w700,
+                          fontSize: 12,
+                        ),
                       ),
                     ),
                   ),

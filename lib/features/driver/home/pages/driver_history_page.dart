@@ -493,8 +493,8 @@ class _DriverHistoryPageState extends State<DriverHistoryPage> {
                                 final isCompleted = booking.status.toUpperCase() == 'DELIVERED' || booking.status.toUpperCase() == 'COMPLETED';
                                 final isCancelled = booking.status.toUpperCase() == 'CANCELLED';
 
-                                Color statusColor = const Color(0xFF2563EB); // Blue/Transit/Assigned
-                                Color statusBg = const Color(0xFFEFF6FF);
+                                Color statusColor = const Color(0xFF16A34A); // Green Active
+                                Color statusBg = const Color(0xFFF0FDF4);
                                 if (isCompleted) {
                                   statusColor = const Color(0xFF16A34A);
                                   statusBg = const Color(0xFFF0FDF4);
@@ -636,7 +636,7 @@ class _DriverHistoryPageState extends State<DriverHistoryPage> {
                                       Row(
                                         children: [
                                           Expanded(
-                                            child: TextButton.icon(
+                                            child: TextButton(
                                               onPressed: () async {
                                                 final statusUpper = booking.status.toUpperCase();
                                                 if (statusUpper == 'CANCELLED' || statusUpper == 'FAILED' || statusUpper == 'DELIVERED' || statusUpper == 'COMPLETED') {
@@ -662,24 +662,61 @@ class _DriverHistoryPageState extends State<DriverHistoryPage> {
                                                   }
                                                 }
                                               },
-                                              icon: const Icon(Icons.info_outline_rounded, size: 16, color: Color(0xFF475569)),
-                                              label: Text(
-                                                'View Details',
-                                                style: GoogleFonts.outfit(
-                                                  fontSize: 13,
-                                                  fontWeight: FontWeight.w700,
-                                                  color: const Color(0xFF475569),
-                                                ),
-                                              ),
                                               style: TextButton.styleFrom(
-                                                padding: const EdgeInsets.symmetric(vertical: 12),
+                                                padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+                                                minimumSize: const Size(0, 36),
+                                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                                                 backgroundColor: const Color(0xFFF1F5F9),
-                                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                                              ),
+                                              child: FittedBox(
+                                                fit: BoxFit.scaleDown,
+                                                child: Text(
+                                                  'View Details',
+                                                  maxLines: 1,
+                                                  style: GoogleFonts.outfit(
+                                                    fontSize: 12,
+                                                    fontWeight: FontWeight.w700,
+                                                    color: const Color(0xFF475569),
+                                                  ),
+                                                ),
                                               ),
                                             ),
                                           ),
-                                          if (booking.status.toUpperCase() == 'DELIVERED') ...[
-                                            const SizedBox(width: 12),
+                                          if (isCompleted) ...[
+                                            const SizedBox(width: 8),
+                                            Expanded(
+                                              child: TextButton.icon(
+                                                onPressed: () {
+                                                  Navigator.push(
+                                                    context,
+                                                    MaterialPageRoute(
+                                                      builder: (_) => DriverTripEarningsScreen(booking: booking),
+                                                    ),
+                                                  );
+                                                },
+                                                icon: const Icon(Icons.receipt_long_rounded, size: 14, color: Color(0xFF15803D)),
+                                                label: Text(
+                                                  'Earning',
+                                                  style: GoogleFonts.outfit(
+                                                    fontSize: 12,
+                                                    fontWeight: FontWeight.w700,
+                                                    color: const Color(0xFF15803D),
+                                                  ),
+                                                ),
+                                                style: TextButton.styleFrom(
+                                                  padding: const EdgeInsets.symmetric(vertical: 8),
+                                                  minimumSize: const Size(0, 36),
+                                                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                                  backgroundColor: const Color(0xFFF0FDF4),
+                                                  shape: RoundedRectangleBorder(
+                                                    borderRadius: BorderRadius.circular(10),
+                                                    side: const BorderSide(color: Color(0xFF86EFAC)),
+                                                  ),
+                                                ),
+                                              ),
+                                            ),
+                                            const SizedBox(width: 8),
                                             Expanded(
                                               child: TextButton.icon(
                                                 onPressed: () {
@@ -688,20 +725,22 @@ class _DriverHistoryPageState extends State<DriverHistoryPage> {
                                                     booking: booking,
                                                   );
                                                 },
-                                                icon: const Icon(Icons.star_rounded, size: 18, color: Color(0xFFEAB308)),
+                                                icon: const Icon(Icons.star_rounded, size: 15, color: Color(0xFFEAB308)),
                                                 label: Text(
                                                   'Rating',
                                                   style: GoogleFonts.outfit(
-                                                    fontSize: 13,
+                                                    fontSize: 12,
                                                     fontWeight: FontWeight.w700,
                                                     color: const Color(0xFF1E293B),
                                                   ),
                                                 ),
                                                 style: TextButton.styleFrom(
-                                                  padding: const EdgeInsets.symmetric(vertical: 12),
+                                                  padding: const EdgeInsets.symmetric(vertical: 8),
+                                                  minimumSize: const Size(0, 36),
+                                                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                                                   backgroundColor: const Color(0xFFFEF9C3),
                                                   shape: RoundedRectangleBorder(
-                                                    borderRadius: BorderRadius.circular(12),
+                                                    borderRadius: BorderRadius.circular(10),
                                                     side: const BorderSide(color: Color(0xFFFEF08A)),
                                                   ),
                                                 ),

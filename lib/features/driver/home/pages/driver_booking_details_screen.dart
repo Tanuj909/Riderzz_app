@@ -3537,7 +3537,7 @@ class _OtpVerificationViewState extends State<OtpVerificationView> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                'Customer Delivery PIN',
+                'Customer OTP',
                 style: GoogleFonts.outfit(
                   fontSize: 14,
                   fontWeight: FontWeight.w800,

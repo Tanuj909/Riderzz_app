@@ -122,6 +122,8 @@ class BookingModel {
   final String? vehicleNumber;
   final double? commissionAmount;
   final double? tollAmount;
+  final String? pickupOtp;
+  final bool pickupOtpVerified;
 
   BookingModel({
     required this.id,
@@ -159,6 +161,8 @@ class BookingModel {
     this.vehicleNumber,
     this.commissionAmount,
     this.tollAmount,
+    this.pickupOtp,
+    this.pickupOtpVerified = false,
   });
 
   factory BookingModel.fromJson(Map<String, dynamic> json) {
@@ -302,6 +306,8 @@ class BookingModel {
               json['driverCommission'] as num?)
           ?.toDouble(),
       tollAmount: (json['tollAmount'] as num? ?? json['tollCharge'] as num?)?.toDouble(),
+      pickupOtp: json['pickupOtp']?.toString() ?? json['otp']?.toString(),
+      pickupOtpVerified: json['pickupOtpVerified'] as bool? ?? false,
     );
   }
 }

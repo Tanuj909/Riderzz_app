@@ -1556,33 +1556,90 @@ class _DriverWalletPageState extends State<DriverWalletPage> {
                       itemBuilder: (context, index) {
                         final tx = transactions[index];
 
-                        final isCredit =
-                            tx.type == 'RECHARGE' ||
-                            tx.type == 'CREDIT' ||
-                            tx.type == 'BOOKING_CREDIT' ||
-                            tx.type == 'BONUS';
-                        
+                        final typeUpper = tx.type.toUpperCase();
+                        final bool isCredit;
+                        final String titleText;
                         Color iconColor;
                         Color iconBg;
                         IconData iconData;
-                        String titleText;
 
-                        if (tx.type == 'RECHARGE') {
-                          iconColor = const Color(0xFF1C9A5B);
-                          iconBg = const Color(0xFFE7F7EF);
-                          iconData = Icons.add_rounded;
-                          titleText = 'Wallet recharge';
-                        } else if (tx.type == 'CREDIT' || tx.type == 'BOOKING_CREDIT') {
-                          iconColor = const Color(0xFF1C9A5B);
-                          iconBg = const Color(0xFFE7F7EF);
-                          iconData = Icons.directions_car_rounded;
-                          titleText = 'Trip Earnings';
-                        } else {
-                          iconColor = const Color(0xFF121214);
-                          iconBg = const Color(0xFFF1F1F4);
-                          iconData = Icons.arrow_outward_rounded;
-                          titleText = tx.type == 'COMMISSION_DEBIT' ? 'Commission Debit' : 'Withdrawal';
+                        switch (typeUpper) {
+                          case 'BOOKING_CREDIT':
+                            isCredit = true;
+                            titleText = 'Booking Payment';
+                            iconColor = const Color(0xFF16A34A);
+                            iconBg = const Color(0xFFF0FDF4);
+                            iconData = Icons.directions_car_rounded;
+                            break;
+                          case 'COMMISSION_DEBIT':
+                            isCredit = false;
+                            titleText = 'Commission Charge';
+                            iconColor = const Color(0xFFDC2626);
+                            iconBg = const Color(0xFFFEF2F2);
+                            iconData = Icons.receipt_long_rounded;
+                            break;
+                          case 'RECHARGE':
+                            isCredit = true;
+                            titleText = 'Wallet Recharge';
+                            iconColor = const Color(0xFF16A34A);
+                            iconBg = const Color(0xFFF0FDF4);
+                            iconData = Icons.add_rounded;
+                            break;
+                          case 'WITHDRAWAL':
+                            isCredit = false;
+                            titleText = 'Withdrawal';
+                            iconColor = const Color(0xFFDC2626);
+                            iconBg = const Color(0xFFFEF2F2);
+                            iconData = Icons.arrow_outward_rounded;
+                            break;
+                          case 'REFUND':
+                            isCredit = true;
+                            titleText = 'Refund';
+                            iconColor = const Color(0xFF16A34A);
+                            iconBg = const Color(0xFFF0FDF4);
+                            iconData = Icons.replay_rounded;
+                            break;
+                          case 'PENALTY':
+                            isCredit = false;
+                            titleText = 'Penalty';
+                            iconColor = const Color(0xFFDC2626);
+                            iconBg = const Color(0xFFFEF2F2);
+                            iconData = Icons.gavel_rounded;
+                            break;
+                          case 'ADJUSTMENT':
+                            isCredit = tx.amount >= 0;
+                            titleText = 'Wallet Adjustment';
+                            iconColor = isCredit ? const Color(0xFF16A34A) : const Color(0xFFDC2626);
+                            iconBg = isCredit ? const Color(0xFFF0FDF4) : const Color(0xFFFEF2F2);
+                            iconData = Icons.tune_rounded;
+                            break;
+                          case 'REWARD_CREDIT':
+                            isCredit = true;
+                            titleText = 'Reward Received';
+                            iconColor = const Color(0xFF16A34A);
+                            iconBg = const Color(0xFFF0FDF4);
+                            iconData = Icons.card_giftcard_rounded;
+                            break;
+                          case 'CREDIT':
+                          case 'BONUS':
+                            isCredit = true;
+                            titleText = 'Credit Bonus';
+                            iconColor = const Color(0xFF16A34A);
+                            iconBg = const Color(0xFFF0FDF4);
+                            iconData = Icons.add_rounded;
+                            break;
+                          default:
+                            isCredit = tx.amount >= 0;
+                            titleText = typeUpper.replaceAll('_', ' ');
+                            iconColor = isCredit ? const Color(0xFF16A34A) : const Color(0xFFDC2626);
+                            iconBg = isCredit ? const Color(0xFFF0FDF4) : const Color(0xFFFEF2F2);
+                            iconData = isCredit ? Icons.arrow_downward_rounded : Icons.arrow_outward_rounded;
                         }
+
+                        final String formattedAmount = tx.amount.abs() % 1 == 0
+                            ? tx.amount.abs().toInt().toString()
+                            : tx.amount.abs().toStringAsFixed(2);
+                        final String displayAmount = '${isCredit ? "+ " : "- "}₹$formattedAmount';
 
                         return Theme(
                           data: Theme.of(context).copyWith(
@@ -1631,11 +1688,11 @@ class _DriverWalletPageState extends State<DriverWalletPage> {
                                   ),
                                 ),
                                 Text(
-                                  '${isCredit ? "+" : "−"}₹${tx.amount.abs().toStringAsFixed(2)}',
+                                  displayAmount,
                                   style: GoogleFonts.outfit(
                                     fontWeight: FontWeight.w800,
                                     fontSize: 15,
-                                    color: isCredit ? const Color(0xFF1C9A5B) : const Color(0xFF121214),
+                                    color: isCredit ? const Color(0xFF16A34A) : const Color(0xFFDC2626),
                                   ),
                                 ),
                               ],
@@ -1648,15 +1705,10 @@ class _DriverWalletPageState extends State<DriverWalletPage> {
                                   children: [
                                     const Divider(color: Color(0xFFE1E1E6), thickness: 0.5),
                                     const SizedBox(height: 8),
-                                    _buildDetailRow('Transaction Type', tx.type),
+                                    _buildDetailRow('Transaction Type', titleText),
                                     _buildDetailRow('Status', tx.status),
                                     _buildDetailRow('Opening Balance', '₹${tx.openingBalance.toStringAsFixed(2)}'),
                                     _buildDetailRow('Closing Balance', '₹${tx.closingBalance.toStringAsFixed(2)}'),
-                                    _buildDetailRow('Reference No.', tx.referenceNumber),
-                                    if (tx.bookingNumber != null && tx.bookingNumber!.isNotEmpty)
-                                      _buildDetailRow('Booking No.', tx.bookingNumber!),
-                                    if (tx.remarks.isNotEmpty)
-                                      _buildDetailRow('Remarks', tx.remarks),
                                   ],
                                 ),
                               ),

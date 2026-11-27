@@ -36,8 +36,6 @@ class _FindingDriverScreenState extends State<FindingDriverScreen>
   bool _isCancelling = false;
   bool _hasNavigatedAway = false;
   late BookingModel _currentBooking;
-  String? _generatedOtp;
-  bool _otpLoading = false;
   bool _hasShownRatingDialog = false;
   StreamSubscription<NotificationModel>? _notificationSubscription;
   bool _isFetchingFromWebSocket = false;
@@ -1012,32 +1010,7 @@ class _FindingDriverScreenState extends State<FindingDriverScreen>
     );
   }
 
-  Future<void> _handleGenerateOtp() async {
-    setState(() {
-      _otpLoading = true;
-    });
 
-    final bookingProvider = context.read<BookingProvider>();
-    final otpData = await bookingProvider.fetchBookingOtp(_currentBooking.id);
-
-    if (mounted) {
-      setState(() {
-        _otpLoading = false;
-        if (otpData != null) {
-          _generatedOtp = otpData['otp']?.toString();
-        } else {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                bookingProvider.errorMessage ?? 'Failed to generate OTP',
-              ),
-              backgroundColor: Colors.redAccent,
-            ),
-          );
-        }
-      });
-    }
-  }
 
   Future<void> _fetchDriverToPickupRoute() async {
     if (_driverLocation == null ||
@@ -1920,103 +1893,49 @@ class _FindingDriverScreenState extends State<FindingDriverScreen>
                               // Trip Progress Track (Status-based Progress timeline)
                               _buildProgressSection(_currentBooking.status),
 
-                              // Generate OTP / Display OTP section
-                              if (_currentBooking.status.toUpperCase() ==
-                                  'DRIVER_ARRIVED') ...[
+                              // Pickup OTP section
+                              if (_currentBooking.pickupOtp != null &&
+                                  _currentBooking.pickupOtp!.isNotEmpty &&
+                                  !_currentBooking.pickupOtpVerified &&
+                                  _currentBooking.status.toUpperCase() != 'CANCELLED' &&
+                                  _currentBooking.status.toUpperCase() != 'DELIVERED' &&
+                                  _currentBooking.status.toUpperCase() != 'COMPLETED') ...[
                                 const SizedBox(height: 16),
-                                if (_generatedOtp != null)
-                                  Container(
-                                    width: double.infinity,
-                                    padding: const EdgeInsets.all(16),
-                                    decoration: BoxDecoration(
-                                      color: const Color(0xFFF0FDFC),
-                                      borderRadius: BorderRadius.circular(16),
-                                      border: Border.all(
-                                        color: const Color(0xFF99F6E4),
-                                      ),
-                                    ),
-                                    child: Column(
-                                      children: [
-                                        Row(
-                                          mainAxisAlignment:
-                                              MainAxisAlignment.center,
-                                          children: [
-                                            const Icon(
-                                              Icons.vpn_key_rounded,
-                                              color: Color(0xFF0D9488),
-                                              size: 20,
-                                            ),
-                                            const SizedBox(width: 8),
-                                            Text(
-                                              'PICKUP OTP: $_generatedOtp',
-                                              style: const TextStyle(
-                                                fontSize: 18,
-                                                fontWeight: FontWeight.bold,
-                                                color: Color(0xFF0F766E),
-                                                letterSpacing: 1.5,
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                        const SizedBox(height: 6),
-                                        const Text(
-                                          'Share this OTP with your driver to start the ride.',
-                                          style: TextStyle(
-                                            fontSize: 12,
-                                            color: Color(0xFF0D9488),
-                                            fontWeight: FontWeight.w500,
-                                          ),
-                                          textAlign: TextAlign.center,
-                                        ),
-                                      ],
-                                    ),
-                                  )
-                                else
-                                  SizedBox(
-                                    width: double.infinity,
-                                    height: 50,
-                                    child: ElevatedButton.icon(
-                                      onPressed: _otpLoading
-                                          ? null
-                                          : _handleGenerateOtp,
-                                      icon: _otpLoading
-                                          ? const SizedBox(
-                                              width: 18,
-                                              height: 18,
-                                              child: CircularProgressIndicator(
-                                                strokeWidth: 2,
-                                                valueColor:
-                                                    AlwaysStoppedAnimation<
-                                                      Color
-                                                    >(Colors.white),
-                                              ),
-                                            )
-                                          : const Icon(
-                                              Icons.pin_rounded,
-                                              color: Colors.white,
-                                              size: 18,
-                                            ),
-                                      label: const Text(
-                                        'Get OTP',
-                                        style: TextStyle(
-                                          fontSize: 15,
-                                          fontWeight: FontWeight.bold,
-                                          color: Colors.white,
-                                        ),
-                                      ),
-                                      style: ElevatedButton.styleFrom(
-                                        backgroundColor: const Color(
-                                          0xFFE31C2E,
-                                        ),
-                                        shape: RoundedRectangleBorder(
-                                          borderRadius: BorderRadius.circular(
-                                            30,
-                                          ),
-                                        ),
-                                        elevation: 0,
-                                      ),
+                                Container(
+                                  width: double.infinity,
+                                  padding: const EdgeInsets.all(16),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFF0FDF4),
+                                    borderRadius: BorderRadius.circular(16),
+                                    border: Border.all(
+                                      color: const Color(0xFF86EFAC),
                                     ),
                                   ),
+                                  child: Column(
+                                    children: [
+                                      Text(
+                                        'OTP: ${_currentBooking.pickupOtp}',
+                                        style: const TextStyle(
+                                          fontSize: 18,
+                                          fontWeight: FontWeight.w900,
+                                          color: Color(0xFF15803D),
+                                          letterSpacing: 2.0,
+                                        ),
+                                        textAlign: TextAlign.center,
+                                      ),
+                                      const SizedBox(height: 6),
+                                      const Text(
+                                        'Share OTP When Driver Arrives!',
+                                        style: TextStyle(
+                                          fontSize: 12,
+                                          color: Color(0xFF15803D),
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                        textAlign: TextAlign.center,
+                                      ),
+                                    ],
+                                  ),
+                                ),
                               ],
 
                               const SizedBox(height: 16),
@@ -2034,18 +1953,12 @@ class _FindingDriverScreenState extends State<FindingDriverScreen>
                                 ),
                                 child: Column(
                                   children: [
-                                    _buildDetailRow(
-                                      'Booking ID',
-                                      _currentBooking.bookingId,
-                                    ),
                                     if (_currentBooking.estimatedDistanceKm !=
-                                        null) ...[
-                                      const SizedBox(height: 12),
+                                        null)
                                       _buildDetailRow(
                                         'Est. Distance',
                                         '${_currentBooking.estimatedDistanceKm!.toStringAsFixed(1)} km',
                                       ),
-                                    ],
                                     if (_currentBooking.fastDelivery == true) ...[
                                       const SizedBox(height: 12),
                                       _buildDetailRow(
@@ -2561,24 +2474,17 @@ class _FindingDriverScreenState extends State<FindingDriverScreen>
                     ),
                     child: Column(
                       children: [
-                        _buildDetailRow(
-                          'Booking ID',
-                          _currentBooking.bookingId,
-                        ),
                         if (_currentBooking.vehicleNumber != null &&
-                            _currentBooking.vehicleNumber!.isNotEmpty) ...[
-                          const SizedBox(height: 12),
+                            _currentBooking.vehicleNumber!.isNotEmpty)
                           _buildDetailRow(
                             'Vehicle',
                             _currentBooking.vehicleNumber!,
-                          ),
-                        ] else if (widget.vehicleName.isNotEmpty) ...[
-                          const SizedBox(height: 12),
+                          )
+                        else if (widget.vehicleName.isNotEmpty)
                           _buildDetailRow(
                             'Vehicle Type',
                             widget.vehicleName,
                           ),
-                        ],
                         if (_currentBooking.estimatedDistanceKm != null) ...[
                           const SizedBox(height: 12),
                           _buildDetailRow(
@@ -2828,89 +2734,174 @@ class _FindingDriverScreenState extends State<FindingDriverScreen>
 
   Widget _buildRouteAddressesCard(BookingModel booking) {
     return Container(
+      width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: const Color(0xFFF8FAFC),
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(color: const Color(0xFFE2E8F0)),
       ),
-      child: IntrinsicHeight(
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Column(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'ROUTE DETAILS',
+            style: GoogleFonts.outfit(
+              fontSize: 10,
+              fontWeight: FontWeight.w800,
+              color: const Color(0xFF64748B),
+              letterSpacing: 0.6,
+            ),
+          ),
+          const SizedBox(height: 14),
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const SizedBox(height: 4),
-                Container(
-                  width: 6,
-                  height: 6,
-                  decoration: const BoxDecoration(
-                    color: Color(0xFF1C9A5B),
-                    shape: BoxShape.circle,
+                SizedBox(
+                  width: 10,
+                  child: Column(
+                    children: [
+                      const SizedBox(height: 2),
+                      Container(
+                        width: 10,
+                        height: 10,
+                        decoration: const BoxDecoration(
+                          color: Color(0xFF16A34A),
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Expanded(
+                        child: Container(
+                          width: 2,
+                          color: const Color(0xFFCBD5E1),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
+                const SizedBox(width: 12),
                 Expanded(
-                  child: Container(
-                    width: 1,
-                    margin: const EdgeInsets.symmetric(vertical: 2),
-                    color: const Color(0xFFE2E8F0),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'PICKUP LOCATION',
+                        style: GoogleFonts.outfit(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w700,
+                          color: const Color(0xFF16A34A),
+                          letterSpacing: 0.5,
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        booking.pickupAddressName,
+                        style: GoogleFonts.outfit(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w600,
+                          color: const Color(0xFF0F172A),
+                          height: 1.3,
+                        ),
+                      ),
+                      if (booking.pickupContactName != null &&
+                          booking.pickupContactName!.isNotEmpty) ...[
+                        const SizedBox(height: 4),
+                        Row(
+                          children: [
+                            const Icon(Icons.person_outline_rounded,
+                                size: 13, color: Color(0xFF64748B)),
+                            const SizedBox(width: 4),
+                            Expanded(
+                              child: Text(
+                                '${booking.pickupContactName} (${booking.pickupContactPhone ?? 'N/A'})',
+                                style: GoogleFonts.outfit(
+                                  fontSize: 11.5,
+                                  color: const Color(0xFF475569),
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                      const SizedBox(height: 14),
+                    ],
                   ),
                 ),
-                const Icon(Icons.location_on, size: 12, color: Color(0xFFD90429)),
-                const SizedBox(height: 2),
               ],
             ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Pickup',
-                    style: GoogleFonts.outfit(
-                      fontSize: 10,
-                      color: const Color(0xFF94A3B8),
-                      fontWeight: FontWeight.w600,
-                      letterSpacing: 0.5,
+          ),
+          // Drop Location Row
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SizedBox(
+                width: 10,
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 2),
+                  child: Container(
+                    width: 10,
+                    height: 10,
+                    decoration: const BoxDecoration(
+                      color: Color(0xFFDC2626),
+                      shape: BoxShape.circle,
                     ),
                   ),
-                  const SizedBox(height: 1),
-                  Text(
-                    booking.pickupAddressName,
-                    style: GoogleFonts.outfit(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: const Color(0xFF334155),
-                    ),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  const SizedBox(height: 10),
-                  Text(
-                    'Drop',
-                    style: GoogleFonts.outfit(
-                      fontSize: 10,
-                      color: const Color(0xFF94A3B8),
-                      fontWeight: FontWeight.w600,
-                      letterSpacing: 0.5,
-                    ),
-                  ),
-                  const SizedBox(height: 1),
-                  Text(
-                    booking.dropAddressName,
-                    style: GoogleFonts.outfit(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: const Color(0xFF334155),
-                    ),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ],
+                ),
               ),
-            ),
-          ],
-        ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'DROP LOCATION',
+                      style: GoogleFonts.outfit(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w700,
+                        color: const Color(0xFFDC2626),
+                        letterSpacing: 0.5,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      booking.dropAddressName,
+                      style: GoogleFonts.outfit(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w600,
+                        color: const Color(0xFF0F172A),
+                        height: 1.3,
+                      ),
+                    ),
+                    if (booking.dropContactName != null &&
+                        booking.dropContactName!.isNotEmpty) ...[
+                      const SizedBox(height: 4),
+                      Row(
+                        children: [
+                          const Icon(Icons.person_outline_rounded,
+                              size: 13, color: Color(0xFF64748B)),
+                          const SizedBox(width: 4),
+                          Expanded(
+                            child: Text(
+                              '${booking.dropContactName} (${booking.dropContactPhone ?? 'N/A'})',
+                              style: GoogleFonts.outfit(
+                                fontSize: 11.5,
+                                color: const Color(0xFF475569),
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }

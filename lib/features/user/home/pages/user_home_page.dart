@@ -662,30 +662,18 @@ class _UserHomePageState extends State<UserHomePage> with SingleTickerProviderSt
                                 Container(
                                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                                   decoration: BoxDecoration(
-                                    color: const Color(0xFF1C9A5B).withValues(alpha: 0.1),
-                                    borderRadius: BorderRadius.circular(8),
+                                    color: const Color(0xFFF0FDF4),
+                                    borderRadius: BorderRadius.circular(10),
+                                    border: Border.all(color: const Color(0xFF16A34A).withOpacity(0.2)),
                                   ),
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Container(
-                                        width: 6,
-                                        height: 6,
-                                        decoration: const BoxDecoration(
-                                          color: Color(0xFF1C9A5B),
-                                          shape: BoxShape.circle,
-                                        ),
-                                      ),
-                                      const SizedBox(width: 6),
-                                      Text(
-                                        activeBooking.status.toUpperCase(),
-                                        style: GoogleFonts.outfit(
-                                          fontSize: 11,
-                                          fontWeight: FontWeight.w800,
-                                          color: const Color(0xFF1C9A5B),
-                                        ),
-                                      ),
-                                    ],
+                                  child: Text(
+                                    'Active',
+                                    style: GoogleFonts.outfit(
+                                      color: const Color(0xFF16A34A),
+                                      fontWeight: FontWeight.w700,
+                                      fontSize: 11,
+                                      letterSpacing: 0.3,
+                                    ),
                                   ),
                                 ),
                               ],
@@ -877,6 +865,45 @@ class _UserHomePageState extends State<UserHomePage> with SingleTickerProviderSt
                                   ),
                                 ),
                               ],
+                            ],
+                            if (activeBooking.pickupOtp != null &&
+                                activeBooking.pickupOtp!.isNotEmpty &&
+                                !activeBooking.pickupOtpVerified &&
+                                activeBooking.status.toUpperCase() != 'CANCELLED' &&
+                                activeBooking.status.toUpperCase() != 'DELIVERED' &&
+                                activeBooking.status.toUpperCase() != 'COMPLETED') ...[
+                              const SizedBox(height: 12),
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFF0FDF4),
+                                  borderRadius: BorderRadius.circular(10),
+                                  border: Border.all(color: const Color(0xFF86EFAC)),
+                                ),
+                                child: Row(
+                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    Text(
+                                      'OTP',
+                                      style: GoogleFonts.outfit(
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w800,
+                                        color: const Color(0xFF15803D),
+                                        letterSpacing: 0.5,
+                                      ),
+                                    ),
+                                    Text(
+                                      activeBooking.pickupOtp!,
+                                      style: GoogleFonts.outfit(
+                                        fontSize: 16,
+                                        fontWeight: FontWeight.w900,
+                                        color: const Color(0xFF15803D),
+                                        letterSpacing: 2.0,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
                             ],
                             const SizedBox(height: 16),
                             Row(

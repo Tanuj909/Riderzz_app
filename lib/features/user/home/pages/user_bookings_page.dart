@@ -291,8 +291,8 @@ class _UserBookingsPageState extends State<UserBookingsPage> {
                     final isCompleted = booking.status.toUpperCase() == 'DELIVERED' || booking.status.toUpperCase() == 'COMPLETED';
                     final isCancelled = booking.status.toUpperCase() == 'CANCELLED';
 
-                    Color statusColor = const Color(0xFF2563EB); // Blue/Transit/Assigned
-                    Color statusBg = const Color(0xFFEFF6FF);
+                    Color statusColor = const Color(0xFF16A34A); // Green Active
+                    Color statusBg = const Color(0xFFF0FDF4);
                     if (isCompleted) {
                       statusColor = const Color(0xFF16A34A);
                       statusBg = const Color(0xFFF0FDF4);
@@ -339,17 +339,19 @@ class _UserBookingsPageState extends State<UserBookingsPage> {
                                 ),
                               ),
                               Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                                 decoration: BoxDecoration(
                                   color: statusBg,
-                                  borderRadius: BorderRadius.circular(100),
+                                  borderRadius: BorderRadius.circular(10),
+                                  border: Border.all(color: statusColor.withOpacity(0.2)),
                                 ),
                                 child: Text(
                                   _getStatusLabel(booking.status),
                                   style: GoogleFonts.outfit(
-                                    fontSize: 10,
-                                    fontWeight: FontWeight.w700,
                                     color: statusColor,
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 11,
+                                    letterSpacing: 0.3,
                                   ),
                                 ),
                               ),
@@ -430,6 +432,44 @@ class _UserBookingsPageState extends State<UserBookingsPage> {
                               ),
                             ],
                           ),
+                          if (booking.pickupOtp != null &&
+                              booking.pickupOtp!.isNotEmpty &&
+                              !booking.pickupOtpVerified &&
+                              !isCompleted &&
+                              !isCancelled) ...[
+                            const SizedBox(height: 10),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFF0FDF4),
+                                borderRadius: BorderRadius.circular(10),
+                                border: Border.all(color: const Color(0xFF86EFAC)),
+                              ),
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Text(
+                                    'OTP',
+                                    style: GoogleFonts.outfit(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w800,
+                                      color: const Color(0xFF15803D),
+                                      letterSpacing: 0.5,
+                                    ),
+                                  ),
+                                  Text(
+                                    booking.pickupOtp!,
+                                    style: GoogleFonts.outfit(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w900,
+                                      color: const Color(0xFF15803D),
+                                      letterSpacing: 2.0,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
                           const SizedBox(height: 10),
                           const Divider(height: 1, color: Color(0xFFE2E8F0)),
                           const SizedBox(height: 10),
