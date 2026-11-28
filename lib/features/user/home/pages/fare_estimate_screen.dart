@@ -6,6 +6,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import 'package:riderzz_app/core/models/vehicle_type_model.dart';
 import 'package:riderzz_app/core/models/pricing_tier_model.dart';
+import 'package:riderzz_app/core/widgets/app_snackbar.dart';
 import 'package:riderzz_app/features/user/home/providers/booking_provider.dart';
 
 class FareEstimateView extends StatefulWidget {
@@ -54,6 +55,7 @@ class _FareEstimateViewState extends State<FareEstimateView> {
   bool _fastDeliverySelected = false;
   bool _isNotDeliverable = false;
   double _notDeliverableDistance = 0.0;
+  bool _isBelowMinDistance = false;
   String? _errorMessage;
 
   @override
@@ -236,6 +238,12 @@ class _FareEstimateViewState extends State<FareEstimateView> {
     }
 
     if (!mounted) return;
+
+    if (distance < 0.10) {
+      _isBelowMinDistance = true;
+    } else {
+      _isBelowMinDistance = false;
+    }
 
     final bookingProvider = Provider.of<BookingProvider>(context, listen: false);
     
@@ -457,176 +465,208 @@ class _FareEstimateViewState extends State<FareEstimateView> {
                                 borderRadius: BorderRadius.circular(20),
                                 border: Border.all(color: const Color(0xFFE7E7EB)),
                               ),
-                              child: Column(
-                                children: [
-                                  Row(
-                                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                    children: [
-                                      const Text(
-                                        'Estimated time',
-                                        style: TextStyle(fontSize: 14, color: Color(0xFF6C6F79)),
+                              child: _isBelowMinDistance
+                                  ? Container(
+                                      width: double.infinity,
+                                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFFFEF2F2),
+                                        borderRadius: BorderRadius.circular(14),
+                                        border: Border.all(color: const Color(0xFFFECACA)),
                                       ),
-                                      Text(
-                                        '${_stats!.time} min',
-                                        style: const TextStyle(
-                                          fontSize: 14,
-                                          fontWeight: FontWeight.bold,
-                                          color: Color(0xFF121214),
-                                        ),
+                                      child: Row(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          const Icon(
+                                            Icons.warning_amber_rounded,
+                                            size: 22,
+                                            color: Color(0xFFDC2626),
+                                          ),
+                                          const SizedBox(width: 10),
+                                          Expanded(
+                                            child: Text(
+                                              'Please choose different Pickup and Drop address (Service not Available for distance below 100m)',
+                                              style: GoogleFonts.outfit(
+                                                fontSize: 13.5,
+                                                fontWeight: FontWeight.w600,
+                                                color: const Color(0xFFDC2626),
+                                                height: 1.4,
+                                              ),
+                                            ),
+                                          ),
+                                        ],
                                       ),
-                                    ],
-                                  ),
-                                  const SizedBox(height: 12),
-                                  Row(
-                                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                    children: [
-                                      const Text(
-                                        'Estimated distance',
-                                        style: TextStyle(fontSize: 14, color: Color(0xFF6C6F79)),
-                                      ),
-                                      Text(
-                                        '${_stats!.distance.toStringAsFixed(1)} km',
-                                        style: const TextStyle(
-                                          fontSize: 14,
-                                          fontWeight: FontWeight.bold,
-                                          color: Color(0xFF121214),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                  if (_stats!.timeBasedExtraCharge > 0 || (_fastDeliverySelected && canFastDelivery) || (isTollEnabled && tollAmount > 0)) ...[
-                                    const SizedBox(height: 16),
-                                    const Divider(height: 1, thickness: 1, color: Color(0xFFF1F1F4)),
-                                    const SizedBox(height: 16),
-                                    const Text(
-                                      'Surcharges & Add-ons',
-                                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFFA2A5AE)),
-                                    ),
-                                    const SizedBox(height: 12),
-                                    if (_stats!.timeBasedExtraCharge > 0)
-                                      Padding(
-                                        padding: const EdgeInsets.only(bottom: 10),
-                                        child: Row(
+                                    )
+                                  : Column(
+                                      children: [
+                                        Row(
                                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                           children: [
-                                            Row(
-                                              children: [
-                                                const Icon(Icons.trending_up_rounded, size: 16, color: Color(0xFFE31C2E)),
-                                                const SizedBox(width: 6),
-                                                const Text(
-                                                  'Price Surge',
-                                                  style: TextStyle(
-                                                    fontSize: 14,
-                                                    fontWeight: FontWeight.w500,
-                                                    color: Color(0xFF121214),
-                                                  ),
-                                                ),
-                                              ],
+                                            const Text(
+                                              'Estimated time',
+                                              style: TextStyle(fontSize: 14, color: Color(0xFF6C6F79)),
                                             ),
                                             Text(
-                                              '₹${_stats!.timeBasedExtraCharge.toStringAsFixed(2)}',
+                                              '${_stats!.time} min',
                                               style: const TextStyle(
                                                 fontSize: 14,
-                                                fontWeight: FontWeight.w600,
+                                                fontWeight: FontWeight.bold,
                                                 color: Color(0xFF121214),
                                               ),
                                             ),
                                           ],
                                         ),
-                                      ),
+                                        const SizedBox(height: 12),
+                                        Row(
+                                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                          children: [
+                                            const Text(
+                                              'Estimated distance',
+                                              style: TextStyle(fontSize: 14, color: Color(0xFF6C6F79)),
+                                            ),
+                                            Text(
+                                              '${_stats!.distance.toStringAsFixed(1)} km',
+                                              style: const TextStyle(
+                                                fontSize: 14,
+                                                fontWeight: FontWeight.bold,
+                                                color: Color(0xFF121214),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                        if (_stats!.timeBasedExtraCharge > 0 || (_fastDeliverySelected && canFastDelivery) || (isTollEnabled && tollAmount > 0)) ...[
+                                          const SizedBox(height: 16),
+                                          const Divider(height: 1, thickness: 1, color: Color(0xFFF1F1F4)),
+                                          const SizedBox(height: 16),
+                                          const Text(
+                                            'Surcharges & Add-ons',
+                                            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFFA2A5AE)),
+                                          ),
+                                          const SizedBox(height: 12),
+                                          if (_stats!.timeBasedExtraCharge > 0)
+                                            Padding(
+                                              padding: const EdgeInsets.only(bottom: 10),
+                                              child: Row(
+                                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                                children: [
+                                                  Row(
+                                                    children: [
+                                                      const Icon(Icons.trending_up_rounded, size: 16, color: Color(0xFFE31C2E)),
+                                                      const SizedBox(width: 6),
+                                                      const Text(
+                                                        'Price Surge',
+                                                        style: TextStyle(
+                                                          fontSize: 14,
+                                                          fontWeight: FontWeight.w500,
+                                                          color: Color(0xFF121214),
+                                                        ),
+                                                      ),
+                                                    ],
+                                                  ),
+                                                  Text(
+                                                    '₹${_stats!.timeBasedExtraCharge.toStringAsFixed(2)}',
+                                                    style: const TextStyle(
+                                                      fontSize: 14,
+                                                      fontWeight: FontWeight.w600,
+                                                      color: Color(0xFF121214),
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
 
-                                    if (isTollEnabled && tollAmount > 0)
-                                      Padding(
-                                        padding: const EdgeInsets.only(bottom: 10),
-                                        child: Row(
+                                          if (isTollEnabled && tollAmount > 0)
+                                            Padding(
+                                              padding: const EdgeInsets.only(bottom: 10),
+                                              child: Row(
+                                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                                children: [
+                                                  Row(
+                                                    children: [
+                                                      const Icon(Icons.toll_rounded, size: 16, color: Colors.blue),
+                                                      const SizedBox(width: 6),
+                                                      const Text(
+                                                        'Toll Charge',
+                                                        style: TextStyle(
+                                                          fontSize: 14,
+                                                          fontWeight: FontWeight.w500,
+                                                          color: Color(0xFF121214),
+                                                        ),
+                                                      ),
+                                                    ],
+                                                  ),
+                                                  Text(
+                                                    '₹${tollAmount.toStringAsFixed(2)}',
+                                                    style: const TextStyle(
+                                                      fontSize: 14,
+                                                      fontWeight: FontWeight.w600,
+                                                      color: Color(0xFF121214),
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                          if (_fastDeliverySelected && canFastDelivery)
+                                            Padding(
+                                              padding: const EdgeInsets.only(bottom: 6),
+                                              child: Row(
+                                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                                children: [
+                                                  Row(
+                                                    children: [
+                                                      const Icon(Icons.flash_on_rounded, size: 16, color: Colors.orange),
+                                                      const SizedBox(width: 6),
+                                                      const Text(
+                                                        'Fast Delivery',
+                                                        style: TextStyle(
+                                                          fontSize: 14,
+                                                          fontWeight: FontWeight.w500,
+                                                          color: Color(0xFF121214),
+                                                        ),
+                                                      ),
+                                                    ],
+                                                  ),
+                                                  Text(
+                                                    '₹${fastDeliveryCharge.toStringAsFixed(2)}',
+                                                    style: const TextStyle(
+                                                      fontSize: 14,
+                                                      fontWeight: FontWeight.w600,
+                                                      color: Color(0xFF121214),
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                        ],
+                                        const SizedBox(height: 16),
+                                        const Divider(height: 1, thickness: 1, color: Color(0xFFE7E7EB)),
+                                        const SizedBox(height: 16),
+                                        Row(
                                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                           children: [
-                                            Row(
-                                              children: [
-                                                const Icon(Icons.toll_rounded, size: 16, color: Colors.blue),
-                                                const SizedBox(width: 6),
-                                                const Text(
-                                                  'Toll Charge',
-                                                  style: TextStyle(
-                                                    fontSize: 14,
-                                                    fontWeight: FontWeight.w500,
-                                                    color: Color(0xFF121214),
-                                                  ),
-                                                ),
-                                              ],
+                                            const Text(
+                                              'Total payable',
+                                              style: TextStyle(
+                                                fontSize: 15,
+                                                fontWeight: FontWeight.bold,
+                                                color: Color(0xFF121214),
+                                              ),
                                             ),
                                             Text(
-                                              '₹${tollAmount.toStringAsFixed(2)}',
+                                              '₹${finalFare.toStringAsFixed(2)}',
                                               style: const TextStyle(
-                                                fontSize: 14,
-                                                fontWeight: FontWeight.w600,
+                                                fontSize: 15,
+                                                fontWeight: FontWeight.bold,
                                                 color: Color(0xFF121214),
                                               ),
                                             ),
                                           ],
                                         ),
-                                      ),
-                                    if (_fastDeliverySelected && canFastDelivery)
-                                      Padding(
-                                        padding: const EdgeInsets.only(bottom: 6),
-                                        child: Row(
-                                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                          children: [
-                                            Row(
-                                              children: [
-                                                const Icon(Icons.flash_on_rounded, size: 16, color: Colors.orange),
-                                                const SizedBox(width: 6),
-                                                const Text(
-                                                  'Fast Delivery',
-                                                  style: TextStyle(
-                                                    fontSize: 14,
-                                                    fontWeight: FontWeight.w500,
-                                                    color: Color(0xFF121214),
-                                                  ),
-                                                ),
-                                              ],
-                                            ),
-                                            Text(
-                                              '₹${fastDeliveryCharge.toStringAsFixed(2)}',
-                                              style: const TextStyle(
-                                                fontSize: 14,
-                                                fontWeight: FontWeight.w600,
-                                                color: Color(0xFF121214),
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                  ],
-                                  const SizedBox(height: 16),
-                                  const Divider(height: 1, thickness: 1, color: Color(0xFFE7E7EB)),
-                                  const SizedBox(height: 16),
-                                  Row(
-                                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                    children: [
-                                      const Text(
-                                        'Total payable',
-                                        style: TextStyle(
-                                          fontSize: 15,
-                                          fontWeight: FontWeight.bold,
-                                          color: Color(0xFF121214),
-                                        ),
-                                      ),
-                                      Text(
-                                        '₹${finalFare.toStringAsFixed(2)}',
-                                        style: const TextStyle(
-                                          fontSize: 15,
-                                          fontWeight: FontWeight.bold,
-                                          color: Color(0xFF121214),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ],
-                              ),
+                                      ],
+                                    ),
                             );
 
-                            if (_fastDeliverySelected && canFastDelivery) {
+                            if (!_isBelowMinDistance && _fastDeliverySelected && canFastDelivery) {
                               return Stack(
                                 clipBehavior: Clip.none,
                                 children: [
@@ -674,7 +714,7 @@ class _FareEstimateViewState extends State<FareEstimateView> {
                     ),
                   ),
                 ),
-                if (canFastDelivery)
+                if (!_isBelowMinDistance && canFastDelivery)
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
                     child: Column(
@@ -806,15 +846,24 @@ class _FareEstimateViewState extends State<FareEstimateView> {
                           height: 52,
                           child: ElevatedButton(
                             style: ElevatedButton.styleFrom(
-                              backgroundColor: const Color(0xFFE31C2E), // Primary Red/Purple
+                              backgroundColor: _isBelowMinDistance
+                                  ? const Color(0xFF94A3B8)
+                                  : const Color(0xFFE31C2E), // Primary Red/Purple
                               foregroundColor: Colors.white,
                               elevation: 0,
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(14),
                               ),
                             ),
-                            onPressed: () {
-                              final updatedBookingData = Map<String, dynamic>.from(widget.bookingData);
+                            onPressed: _isBelowMinDistance
+                                ? () {
+                                    AppSnackBar.showError(
+                                      context,
+                                      'Please choose different Pickup and Drop address (Service not Available for distance below 100m)',
+                                    );
+                                  }
+                                : () {
+                                    final updatedBookingData = Map<String, dynamic>.from(widget.bookingData);
                               updatedBookingData['finalFare'] = finalFare;
                               updatedBookingData['baseFare'] = _stats!.baseFare;
                               updatedBookingData['estimatedDistanceKm'] = _stats!.distance;

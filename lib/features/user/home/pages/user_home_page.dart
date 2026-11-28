@@ -605,6 +605,11 @@ class _UserHomePageState extends State<UserHomePage> with SingleTickerProviderSt
                     ),
                     const SizedBox(height: 12),
                     ...activeBookings.map((activeBooking) {
+                      final isPending = activeBooking.status.toUpperCase() == 'PENDING';
+                      final statusLabel = isPending ? 'Searching for Drivers' : 'Active';
+                      final statusColor = isPending ? const Color(0xFFD97706) : const Color(0xFF16A34A);
+                      final statusBg = isPending ? const Color(0xFFFEF3C7) : const Color(0xFFF0FDF4);
+
                       final cardWidget = Container(
                         margin: const EdgeInsets.only(bottom: 22, top: 4),
                         padding: const EdgeInsets.all(16),
@@ -625,51 +630,34 @@ class _UserHomePageState extends State<UserHomePage> with SingleTickerProviderSt
                           children: [
                             Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              crossAxisAlignment: CrossAxisAlignment.start,
+                              crossAxisAlignment: CrossAxisAlignment.center,
                               children: [
                                 Expanded(
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        activeBooking.bookingId,
-                                        style: GoogleFonts.outfit(
-                                          fontSize: 11.5,
-                                          fontWeight: FontWeight.bold,
-                                          color: const Color(0xFF1E293B),
-                                        ),
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                      ),
-                                      if (activeBooking.createdAt.isNotEmpty) ...[
-                                        const SizedBox(height: 4),
-                                        Text(
-                                          'Placed: ${_formatBookingDate(activeBooking.createdAt)}',
+                                  child: activeBooking.createdAt.isNotEmpty
+                                      ? Text(
+                                          'Booked at: ${_formatBookingDate(activeBooking.createdAt)}',
                                           style: GoogleFonts.outfit(
-                                            fontSize: 10,
-                                            fontWeight: FontWeight.w500,
-                                            color: const Color(0xFF94A3B8),
-                                            letterSpacing: -0.2,
+                                            fontSize: 11,
+                                            fontWeight: FontWeight.w600,
+                                            color: const Color(0xFF64748B),
                                           ),
                                           maxLines: 1,
                                           overflow: TextOverflow.ellipsis,
-                                        ),
-                                      ],
-                                    ],
-                                  ),
+                                        )
+                                      : const SizedBox.shrink(),
                                 ),
                                 const SizedBox(width: 8),
                                 Container(
                                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                                   decoration: BoxDecoration(
-                                    color: const Color(0xFFF0FDF4),
+                                    color: statusBg,
                                     borderRadius: BorderRadius.circular(10),
-                                    border: Border.all(color: const Color(0xFF16A34A).withOpacity(0.2)),
+                                    border: Border.all(color: statusColor.withOpacity(0.2)),
                                   ),
                                   child: Text(
-                                    'Active',
+                                    statusLabel,
                                     style: GoogleFonts.outfit(
-                                      color: const Color(0xFF16A34A),
+                                      color: statusColor,
                                       fontWeight: FontWeight.w700,
                                       fontSize: 11,
                                       letterSpacing: 0.3,
