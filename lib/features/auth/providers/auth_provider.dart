@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_foreground_task/flutter_foreground_task.dart';
 import 'package:dio/dio.dart';
@@ -570,6 +571,18 @@ class AuthProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
+      // Validate file size client-side (Must not exceed 1 MB)
+      final file = File(filePath);
+      if (await file.exists()) {
+        final fileSize = await file.length();
+        if (fileSize > 1024 * 1024) {
+          _isLoading = false;
+          _errorMessage = "Image size must not exceed 1 MB";
+          notifyListeners();
+          return false;
+        }
+      }
+
       final imageUrl = await _authRepository.uploadProfileImage(filePath, fileName);
       _lastUploadedImageUrl = imageUrl;
       

@@ -368,6 +368,16 @@ class _BecomeDriverScreenState extends State<BecomeDriverScreen> {
         imageQuality: 80,
       );
       if (image != null) {
+        final fileSize = await image.length();
+        if (fileSize > 1024 * 1024) {
+          if (!mounted) return;
+          _showErrorSnackBar(
+            'File Too Large',
+            'Image size must not exceed 1 MB',
+          );
+          return;
+        }
+
         final fileUrl = 'https://cdn.riderzz.com/docs/uploaded_${image.name}';
         setState(() {
           if (type == 'AADHAAR_FRONT') {

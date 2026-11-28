@@ -103,6 +103,22 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
         imageQuality: 80,
       );
       if (image != null) {
+        final fileSize = await image.length();
+        if (fileSize > 1024 * 1024) {
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(
+                  'Image size must not exceed 1 MB',
+                  style: GoogleFonts.outfit(),
+                ),
+                backgroundColor: Colors.redAccent,
+              ),
+            );
+          }
+          return;
+        }
+
         final success = await authProvider.updateProfileImage(image.path, image.name);
         if (mounted) {
           if (success) {

@@ -39,6 +39,14 @@ class ApiException implements Exception {
   }
 
   static ApiException _handleError(int? statusCode, dynamic data) {
+    // 1. Specifically handle HTTP 413 or entity too large
+    if (statusCode == 413) {
+      return ApiException(
+        "Image size must not exceed 1 MB",
+        statusCode: statusCode,
+      );
+    }
+
     String message = "Something went wrong";
     if (data != null) {
       if (data is Map) {
@@ -50,21 +58,47 @@ class ApiException implements Exception {
           message = data['msg'].toString().trim();
         }
       } else if (data is String && data.trim().isNotEmpty) {
-        try {
-          final decoded = jsonDecode(data);
-          if (decoded is Map) {
-            if (decoded['message'] != null && decoded['message'].toString().trim().isNotEmpty) {
-              message = decoded['message'].toString().trim();
-            } else if (decoded['error'] != null && decoded['error'].toString().trim().isNotEmpty) {
-              message = decoded['error'].toString().trim();
-            } else if (decoded['msg'] != null && decoded['msg'].toString().trim().isNotEmpty) {
-              message = decoded['msg'].toString().trim();
-            }
-          } else {
-            message = data.trim();
+        final trimmed = data.trim();
+        // Check if server/nginx returned HTML page (e.g. 413 Request Entity Too Large or 502/504)
+        if (trimmed.startsWith('<') ||
+            trimmed.contains('<html') ||
+            trimmed.contains('413 Request Entity Too Large') ||
+            trimmed.contains('Entity Too Large')) {
+          if (statusCode == 413 ||
+              trimmed.contains('413') ||
+              trimmed.toLowerCase().contains('too large')) {
+            return ApiException(
+              "Image size must not exceed 1 MB",
+              statusCode: statusCode ?? 413,
+            );
           }
-        } catch (_) {
-          message = data.trim();
+          // Generic HTML error page fallback
+          message = statusCode == 400
+              ? 'Bad request'
+              : statusCode == 502
+                  ? 'Bad gateway'
+                  : statusCode == 503
+                      ? 'Service unavailable'
+                      : statusCode == 500
+                          ? 'Internal server error'
+                          : 'Server error occurred';
+        } else {
+          try {
+            final decoded = jsonDecode(trimmed);
+            if (decoded is Map) {
+              if (decoded['message'] != null && decoded['message'].toString().trim().isNotEmpty) {
+                message = decoded['message'].toString().trim();
+              } else if (decoded['error'] != null && decoded['error'].toString().trim().isNotEmpty) {
+                message = decoded['error'].toString().trim();
+              } else if (decoded['msg'] != null && decoded['msg'].toString().trim().isNotEmpty) {
+                message = decoded['msg'].toString().trim();
+              }
+            } else {
+              message = trimmed;
+            }
+          } catch (_) {
+            message = trimmed;
+          }
         }
       }
     }
@@ -84,6 +118,8 @@ class ApiException implements Exception {
         return ApiException('Not found', statusCode: statusCode);
       case 409:
         return ApiException('Conflict', statusCode: statusCode);
+      case 413:
+        return ApiException('Image size must not exceed 1 MB', statusCode: statusCode);
       case 422:
         return ApiException('Unprocessable Entity', statusCode: statusCode);
       case 500:

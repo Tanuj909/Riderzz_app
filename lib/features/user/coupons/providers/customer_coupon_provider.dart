@@ -31,6 +31,10 @@ class CustomerCouponProvider extends ChangeNotifier {
   List<CustomerCouponModel> get claimedCoupons =>
       _coupons.where((c) => c.isClaimed).toList();
 
+  /// All coupons where status == 'EXPIRED'
+  List<CustomerCouponModel> get expiredCoupons =>
+      _coupons.where((c) => c.isExpired).toList();
+
   /// Count of available coupons
   int get availableCouponsCount => availableCoupons.length;
 

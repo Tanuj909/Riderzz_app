@@ -40,7 +40,7 @@ class _CustomerCouponsBottomSheetState extends State<CustomerCouponsBottomSheet>
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 2, vsync: this);
+    _tabController = TabController(length: 3, vsync: this);
     _tabController.addListener(() {
       if (_tabController.index != _currentIndex && mounted) {
         setState(() {
@@ -100,6 +100,20 @@ class _CustomerCouponsBottomSheetState extends State<CustomerCouponsBottomSheet>
       return 'Claimed on ${dt.day} ${months[dt.month - 1]} ${dt.year}';
     } catch (_) {
       return 'Claimed: $isoString';
+    }
+  }
+
+  String _formatExpiredDate(String? isoString) {
+    if (isoString == null || isoString.isEmpty) return 'Expired';
+    try {
+      final dt = DateTime.parse(isoString);
+      final months = [
+        'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+        'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
+      ];
+      return 'Expired on ${dt.day} ${months[dt.month - 1]} ${dt.year}';
+    } catch (_) {
+      return 'Expired: $isoString';
     }
   }
 
@@ -727,6 +741,7 @@ class _CustomerCouponsBottomSheetState extends State<CustomerCouponsBottomSheet>
     final couponProvider = context.watch<CustomerCouponProvider>();
     final availableCoupons = couponProvider.availableCoupons;
     final claimedCoupons = couponProvider.claimedCoupons;
+    final expiredCoupons = couponProvider.expiredCoupons;
     final isLoading = couponProvider.isLoading;
 
     final sheetHeight = MediaQuery.of(context).size.height * 0.90;
@@ -805,7 +820,7 @@ class _CustomerCouponsBottomSheetState extends State<CustomerCouponsBottomSheet>
               ),
             ),
 
-            // Segmented Pill Tabs: Available (count) & Used (count)
+            // Segmented Pill Tabs: Available (count), Used (count), & Expired (count)
             Container(
               margin: const EdgeInsets.fromLTRB(20, 16, 20, 10),
               padding: const EdgeInsets.all(4),
@@ -846,22 +861,26 @@ class _CustomerCouponsBottomSheetState extends State<CustomerCouponsBottomSheet>
                           children: [
                             Icon(
                               Icons.card_giftcard_rounded,
-                              size: 18,
+                              size: 16,
                               color: _currentIndex == 0
                                   ? const Color(0xFFDC2626)
                                   : const Color(0xFF64748B),
                             ),
-                            const SizedBox(width: 7),
-                            Text(
-                              'Available (${availableCoupons.length})',
-                              style: GoogleFonts.outfit(
-                                fontSize: 13.5,
-                                fontWeight: _currentIndex == 0
-                                    ? FontWeight.w800
-                                    : FontWeight.w600,
-                                color: _currentIndex == 0
-                                    ? const Color(0xFFDC2626)
-                                    : const Color(0xFF64748B),
+                            const SizedBox(width: 5),
+                            Flexible(
+                              child: Text(
+                                'Available (${availableCoupons.length})',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: GoogleFonts.outfit(
+                                  fontSize: 12.5,
+                                  fontWeight: _currentIndex == 0
+                                      ? FontWeight.w800
+                                      : FontWeight.w600,
+                                  color: _currentIndex == 0
+                                      ? const Color(0xFFDC2626)
+                                      : const Color(0xFF64748B),
+                                ),
                               ),
                             ),
                           ],
@@ -902,22 +921,86 @@ class _CustomerCouponsBottomSheetState extends State<CustomerCouponsBottomSheet>
                           children: [
                             Icon(
                               Icons.confirmation_number_outlined,
-                              size: 18,
+                              size: 16,
                               color: _currentIndex == 1
                                   ? const Color(0xFFDC2626)
                                   : const Color(0xFF64748B),
                             ),
-                            const SizedBox(width: 7),
-                            Text(
-                              'Used (${claimedCoupons.length})',
-                              style: GoogleFonts.outfit(
-                                fontSize: 13.5,
-                                fontWeight: _currentIndex == 1
-                                    ? FontWeight.w800
-                                    : FontWeight.w600,
-                                color: _currentIndex == 1
-                                    ? const Color(0xFFDC2626)
-                                    : const Color(0xFF64748B),
+                            const SizedBox(width: 5),
+                            Flexible(
+                              child: Text(
+                                'Used (${claimedCoupons.length})',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: GoogleFonts.outfit(
+                                  fontSize: 12.5,
+                                  fontWeight: _currentIndex == 1
+                                      ? FontWeight.w800
+                                      : FontWeight.w600,
+                                  color: _currentIndex == 1
+                                      ? const Color(0xFFDC2626)
+                                      : const Color(0xFF64748B),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 4),
+
+                  // Expired Tab
+                  Expanded(
+                    child: GestureDetector(
+                      onTap: () => _tabController.animateTo(2),
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 180),
+                        padding: const EdgeInsets.symmetric(vertical: 9),
+                        decoration: BoxDecoration(
+                          color: _currentIndex == 2
+                              ? Colors.white
+                              : Colors.transparent,
+                          borderRadius: BorderRadius.circular(12),
+                          border: _currentIndex == 2
+                              ? Border.all(
+                                  color: const Color(0xFFCBD5E1), width: 1.2)
+                              : null,
+                          boxShadow: _currentIndex == 2
+                              ? [
+                                  BoxShadow(
+                                    color: Colors.black.withOpacity(0.04),
+                                    blurRadius: 4,
+                                    offset: const Offset(0, 2),
+                                  ),
+                                ]
+                              : null,
+                        ),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(
+                              Icons.timer_off_outlined,
+                              size: 16,
+                              color: _currentIndex == 2
+                                  ? const Color(0xFF475569)
+                                  : const Color(0xFF64748B),
+                            ),
+                            const SizedBox(width: 5),
+                            Flexible(
+                              child: Text(
+                                'Expired (${expiredCoupons.length})',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: GoogleFonts.outfit(
+                                  fontSize: 12.5,
+                                  fontWeight: _currentIndex == 2
+                                      ? FontWeight.w800
+                                      : FontWeight.w600,
+                                  color: _currentIndex == 2
+                                      ? const Color(0xFF1E293B)
+                                      : const Color(0xFF64748B),
+                                ),
                               ),
                             ),
                           ],
@@ -942,6 +1025,7 @@ class _CustomerCouponsBottomSheetState extends State<CustomerCouponsBottomSheet>
                       children: [
                         _buildAvailableTab(availableCoupons, couponProvider),
                         _buildClaimedTab(claimedCoupons, couponProvider),
+                        _buildExpiredTab(expiredCoupons, couponProvider),
                       ],
                     ),
             ),
@@ -1023,6 +1107,42 @@ class _CustomerCouponsBottomSheetState extends State<CustomerCouponsBottomSheet>
                   index: index,
                   isClaiming: false,
                   isUsed: true,
+                ),
+              );
+            }),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildExpiredTab(
+    List<CustomerCouponModel> coupons,
+    CustomerCouponProvider provider,
+  ) {
+    return RefreshIndicator(
+      onRefresh: () => provider.fetchCoupons(force: true),
+      color: _primaryRed,
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(0, 10, 0, 24),
+        children: [
+          if (coupons.isEmpty)
+            _buildEmptyTabState(
+              title: 'No Expired Coupons',
+              subtitle: 'Coupons that have passed their expiration date will be shown here.',
+              icon: Icons.timer_off_outlined,
+            )
+          else
+            ...coupons.asMap().entries.map((entry) {
+              final index = entry.key;
+              final coupon = entry.value;
+              return Padding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 14),
+                child: _buildCouponCard(
+                  coupon: coupon,
+                  index: index,
+                  isClaiming: false,
+                  isUsed: false,
+                  isExpired: true,
                 ),
               );
             }),
@@ -1128,6 +1248,7 @@ class _CustomerCouponsBottomSheetState extends State<CustomerCouponsBottomSheet>
     required int index,
     required bool isClaiming,
     required bool isUsed,
+    bool isExpired = false,
   }) {
     // Crisp, darker boundaries for high contrast and definition
     final themeIndex = index % 3;
@@ -1135,7 +1256,11 @@ class _CustomerCouponsBottomSheetState extends State<CustomerCouponsBottomSheet>
     Color iconBgColor;
     Color iconBorderColor;
 
-    if (themeIndex == 0) {
+    if (isExpired) {
+      borderColor = const Color(0xFF94A3B8).withOpacity(0.55);
+      iconBgColor = const Color(0xFFF1F5F9);
+      iconBorderColor = const Color(0xFFCBD5E1);
+    } else if (themeIndex == 0) {
       // Rose theme with dark boundary
       borderColor = const Color(0xFFE11D48).withOpacity(0.55);
       iconBgColor = const Color(0xFFFFF1F2);
@@ -1160,7 +1285,7 @@ class _CustomerCouponsBottomSheetState extends State<CustomerCouponsBottomSheet>
     return LayoutBuilder(
       builder: (context, constraints) {
         final double w = constraints.maxWidth;
-        final double rightSectionWidth = isUsed ? 102 : 106;
+        final double rightSectionWidth = (isUsed || isExpired) ? 102 : 106;
         final double dividerX = w - rightSectionWidth;
 
         return CustomPaint(
@@ -1198,12 +1323,18 @@ class _CustomerCouponsBottomSheetState extends State<CustomerCouponsBottomSheet>
                               border: Border.all(color: iconBorderColor),
                             ),
                             child: Center(
-                              child: Image.asset(
-                                'assets/icons/coupon.png',
-                                width: 28,
-                                height: 28,
-                                fit: BoxFit.contain,
-                              ),
+                              child: isExpired
+                                  ? const Icon(
+                                      Icons.timer_off_outlined,
+                                      size: 26,
+                                      color: Color(0xFF94A3B8),
+                                    )
+                                  : Image.asset(
+                                      'assets/icons/coupon.png',
+                                      width: 28,
+                                      height: 28,
+                                      fit: BoxFit.contain,
+                                    ),
                             ),
                           ),
                           const SizedBox(width: 10),
@@ -1220,16 +1351,20 @@ class _CustomerCouponsBottomSheetState extends State<CustomerCouponsBottomSheet>
                                   style: GoogleFonts.outfit(
                                     fontSize: 14.5,
                                     fontWeight: FontWeight.w800,
-                                    color: const Color(0xFF1E293B),
+                                    color: isExpired
+                                        ? const Color(0xFF64748B)
+                                        : const Color(0xFF1E293B),
                                   ),
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                 ),
                                 const SizedBox(height: 2),
                                 Text(
-                                  isUsed
-                                      ? _formatClaimedDate(coupon.claimedAt)
-                                      : 'Instant wallet cash reward',
+                                  isExpired
+                                      ? 'Reward validity expired'
+                                      : isUsed
+                                          ? _formatClaimedDate(coupon.claimedAt)
+                                          : 'Instant wallet cash reward',
                                   style: GoogleFonts.outfit(
                                     fontSize: 11,
                                     color: const Color(0xFF64748B),
@@ -1241,21 +1376,29 @@ class _CustomerCouponsBottomSheetState extends State<CustomerCouponsBottomSheet>
                                 const SizedBox(height: 5),
                                 Row(
                                   children: [
-                                    const Icon(
+                                    Icon(
                                       Icons.calendar_today_outlined,
                                       size: 12,
-                                      color: Color(0xFF64748B),
+                                      color: isExpired
+                                          ? const Color(0xFF94A3B8)
+                                          : const Color(0xFF64748B),
                                     ),
                                     const SizedBox(width: 4),
                                     Expanded(
                                       child: Text(
-                                        isUsed
-                                            ? 'Claimed'
-                                            : _formatExpiryDate(coupon.expiresAt),
+                                        isExpired
+                                            ? _formatExpiredDate(coupon.expiresAt)
+                                            : isUsed
+                                                ? 'Claimed'
+                                                : _formatExpiryDate(coupon.expiresAt),
                                         style: GoogleFonts.outfit(
                                           fontSize: 10.5,
-                                          color: const Color(0xFF64748B),
-                                          fontWeight: FontWeight.w500,
+                                          color: isExpired
+                                              ? const Color(0xFFEF4444)
+                                              : const Color(0xFF64748B),
+                                          fontWeight: isExpired
+                                              ? FontWeight.w600
+                                              : FontWeight.w500,
                                         ),
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
@@ -1274,63 +1417,88 @@ class _CustomerCouponsBottomSheetState extends State<CustomerCouponsBottomSheet>
                   // Right Section
                   // Available Tab: NO PRICE! ONLY shining Redeem button!
                   // Used Tab: Shows ₹amount + CREDITED + Claimed button
+                  // Expired Tab: No amount, ONLY Expired badge / button!
                   SizedBox(
                     width: rightSectionWidth,
                     child: Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 8),
-                      child: isUsed
-                          ? Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              crossAxisAlignment: CrossAxisAlignment.center,
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text(
-                                  '₹$amountStr',
+                      child: isExpired
+                          ? Center(
+                              child: Container(
+                                width: 74,
+                                height: 32,
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFF1F5F9),
+                                  borderRadius: BorderRadius.circular(9),
+                                  border: Border.all(
+                                    color: const Color(0xFFE2E8F0),
+                                    width: 1,
+                                  ),
+                                ),
+                                alignment: Alignment.center,
+                                child: Text(
+                                  'Expired',
                                   style: GoogleFonts.outfit(
-                                    fontSize: 17,
-                                    fontWeight: FontWeight.w900,
-                                    color: const Color(0xFF16A34A),
-                                    height: 1.1,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w700,
+                                    color: const Color(0xFF94A3B8),
                                   ),
                                 ),
-                                Text(
-                                  'CREDITED',
-                                  style: GoogleFonts.outfit(
-                                    fontSize: 9,
-                                    fontWeight: FontWeight.w800,
-                                    color: const Color(0xFF16A34A),
-                                    letterSpacing: 0.6,
-                                  ),
-                                ),
-                                const SizedBox(height: 5),
-                                Container(
-                                  width: 68,
-                                  height: 26,
-                                  decoration: BoxDecoration(
-                                    color: const Color(0xFFF1F5F9),
-                                    borderRadius: BorderRadius.circular(8),
-                                  ),
-                                  alignment: Alignment.center,
-                                  child: Text(
-                                    'Claimed',
-                                    style: GoogleFonts.outfit(
-                                      fontSize: 11.5,
-                                      fontWeight: FontWeight.w700,
-                                      color: const Color(0xFF64748B),
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            )
-                          : Center(
-                              child: ShiningRedeemButton(
-                                onPressed: isClaiming
-                                    ? null
-                                    : () => _handleClaim(coupon),
-                                isClaiming: isClaiming,
-                                text: 'Redeem',
                               ),
-                            ),
+                            )
+                          : isUsed
+                              ? Column(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  crossAxisAlignment: CrossAxisAlignment.center,
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Text(
+                                      '₹$amountStr',
+                                      style: GoogleFonts.outfit(
+                                        fontSize: 17,
+                                        fontWeight: FontWeight.w900,
+                                        color: const Color(0xFF16A34A),
+                                        height: 1.1,
+                                      ),
+                                    ),
+                                    Text(
+                                      'CREDITED',
+                                      style: GoogleFonts.outfit(
+                                        fontSize: 9,
+                                        fontWeight: FontWeight.w800,
+                                        color: const Color(0xFF16A34A),
+                                        letterSpacing: 0.6,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 5),
+                                    Container(
+                                      width: 68,
+                                      height: 26,
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFFF1F5F9),
+                                        borderRadius: BorderRadius.circular(8),
+                                      ),
+                                      alignment: Alignment.center,
+                                      child: Text(
+                                        'Claimed',
+                                        style: GoogleFonts.outfit(
+                                          fontSize: 11.5,
+                                          fontWeight: FontWeight.w700,
+                                          color: const Color(0xFF64748B),
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                )
+                              : Center(
+                                  child: ShiningRedeemButton(
+                                    onPressed: isClaiming
+                                        ? null
+                                        : () => _handleClaim(coupon),
+                                    isClaiming: isClaiming,
+                                    text: 'Redeem',
+                                  ),
+                                ),
                     ),
                   ),
                 ],

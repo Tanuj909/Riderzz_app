@@ -36,6 +36,7 @@ void showBookingDetailsBottomSheet(BuildContext context, BookingModel initialBoo
               final isCompleted = statusUpper == 'DELIVERED' || statusUpper == 'COMPLETED';
               final isCancelled = statusUpper == 'CANCELLED';
               final isPending = statusUpper == 'PENDING';
+              final isActive = !isCompleted && !isCancelled && !isPending;
 
               Color statusColor = const Color(0xFF16A34A); // Green Active
               Color statusBg = const Color(0xFFF0FDF4);
@@ -258,8 +259,8 @@ void showBookingDetailsBottomSheet(BuildContext context, BookingModel initialBoo
                                 ),
                               ],
 
-                              // 2. DRIVER DETAILS (with Call Driver Option)
-                              if (booking.driver != null) ...[
+                              // 2. DRIVER DETAILS (Only full details + Call when Active; Only Driver Name when Delivered or Cancelled)
+                              if (booking.driver != null && isActive) ...[
                                 Container(
                                   width: double.infinity,
                                   padding: const EdgeInsets.all(14),
@@ -392,6 +393,62 @@ void showBookingDetailsBottomSheet(BuildContext context, BookingModel initialBoo
                                             ),
                                           ),
                                         ],
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ] else if (booking.driver != null && (isCompleted || isCancelled)) ...[
+                                Container(
+                                  width: double.infinity,
+                                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                                  margin: const EdgeInsets.only(bottom: 16),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFF8FAFC),
+                                    borderRadius: BorderRadius.circular(14),
+                                    border: Border.all(color: const Color(0xFFE2E8F0)),
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      Container(
+                                        width: 36,
+                                        height: 36,
+                                        decoration: const BoxDecoration(
+                                          shape: BoxShape.circle,
+                                          color: Color(0xFFE2E8F0),
+                                        ),
+                                        child: const Icon(
+                                          Icons.person_rounded,
+                                          color: Color(0xFF64748B),
+                                          size: 20,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 12),
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment: CrossAxisAlignment.start,
+                                          children: [
+                                            Text(
+                                              'DRIVER',
+                                              style: GoogleFonts.outfit(
+                                                fontSize: 10,
+                                                fontWeight: FontWeight.w800,
+                                                color: const Color(0xFF64748B),
+                                                letterSpacing: 0.6,
+                                              ),
+                                            ),
+                                            const SizedBox(height: 2),
+                                            Text(
+                                              booking.driver!.fullName,
+                                              style: GoogleFonts.outfit(
+                                                fontSize: 14,
+                                                fontWeight: FontWeight.w700,
+                                                color: const Color(0xFF0F172A),
+                                              ),
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                            ),
+                                          ],
+                                        ),
                                       ),
                                     ],
                                   ),

@@ -27,6 +27,9 @@ class CustomerCouponModel {
   bool get isClaimed =>
       status.toUpperCase() == 'CLAIMED' || (claimedAt != null && claimedAt!.isNotEmpty);
 
+  bool get isExpired =>
+      status.toUpperCase() == 'EXPIRED';
+
   CustomerCouponModel copyWith({
     int? id,
     int? bookingId,

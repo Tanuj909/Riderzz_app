@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:riderzz_app/core/services/broadcast_socket_service.dart';
 import 'package:riderzz_app/core/models/driver_profile_model.dart';
@@ -557,6 +558,18 @@ class DriverHomeProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
+      // Validate file size client-side (Must not exceed 1 MB)
+      final file = File(filePath);
+      if (await file.exists()) {
+        final fileSize = await file.length();
+        if (fileSize > 1024 * 1024) {
+          _isLoading = false;
+          _errorMessage = "Image size must not exceed 1 MB";
+          notifyListeners();
+          return false;
+        }
+      }
+
       await _driverRepository.uploadDriverDocument(docType, filePath);
       await fetchDriverProfile(force: true);
       _isLoading = false;

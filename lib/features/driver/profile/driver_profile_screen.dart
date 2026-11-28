@@ -140,6 +140,22 @@ class _DriverProfileScreenState extends State<DriverProfileScreen> {
       );
       if (image == null) return;
 
+      final fileSize = await image.length();
+      if (fileSize > 1024 * 1024) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                'Image size must not exceed 1 MB',
+                style: GoogleFonts.outfit(),
+              ),
+              backgroundColor: const Color(0xFFD90429),
+            ),
+          );
+        }
+        return;
+      }
+
       setState(() => _isUploadingImage = true);
 
       final success = await authProvider.updateProfileImage(image.path, image.name);
@@ -301,6 +317,22 @@ class _DriverProfileScreenState extends State<DriverProfileScreen> {
       );
       
       if (image == null) return;
+
+      final fileSize = await image.length();
+      if (fileSize > 1024 * 1024) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                'Image size must not exceed 1 MB',
+                style: GoogleFonts.outfit(),
+              ),
+              backgroundColor: const Color(0xFFD90429),
+            ),
+          );
+        }
+        return;
+      }
 
       setState(() {
         _isUploadingDoc = true;
