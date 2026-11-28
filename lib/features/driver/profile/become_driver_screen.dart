@@ -81,7 +81,7 @@ class _BecomeDriverScreenState extends State<BecomeDriverScreen> {
   final _insuranceController = TextEditingController();
 
   VehicleTypeModel? _selectedVehicle;
-  String _selectedCategoryKey = 'TWO_WHEELER';
+  String? _selectedCategoryKey;
   bool _isLoadingCategoryVehicles = false;
   List<VehicleTypeModel> _categoryVehicles = [];
 
@@ -101,15 +101,14 @@ class _BecomeDriverScreenState extends State<BecomeDriverScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final provider = Provider.of<DriverHomeProvider>(context, listen: false);
       provider.fetchDriverProfile(force: true);
-      Provider.of<VehicleProvider>(context, listen: false).fetchVehicleTypes().then((_) {
-        _onCategorySelected(_selectedCategoryKey);
-      });
+      Provider.of<VehicleProvider>(context, listen: false).fetchVehicleTypes();
     });
   }
 
   void _onCategorySelected(String categoryKey) async {
     setState(() {
       _selectedCategoryKey = categoryKey;
+      _selectedVehicle = null;
       _isLoadingCategoryVehicles = true;
     });
 
@@ -142,13 +141,7 @@ class _BecomeDriverScreenState extends State<BecomeDriverScreen> {
     setState(() {
       _categoryVehicles = list;
       _isLoadingCategoryVehicles = false;
-      if (_selectedVehicle == null || !_categoryVehicles.any((v) => v.id == _selectedVehicle!.id)) {
-        if (_categoryVehicles.isNotEmpty) {
-          _selectedVehicle = _categoryVehicles.first;
-        } else {
-          _selectedVehicle = null;
-        }
-      }
+      _selectedVehicle = null;
     });
   }
 
@@ -276,15 +269,45 @@ class _BecomeDriverScreenState extends State<BecomeDriverScreen> {
   }
 
   void _submitApplication(DriverHomeProvider provider) async {
+    if (_selectedCategoryKey == null) {
+      _showWarningSnackBar(
+        'Vehicle Type Required',
+        'Please select a vehicle type first.',
+      );
+      return;
+    }
+
     if (_selectedVehicle == null) {
       _showWarningSnackBar(
-        'Vehicle Required',
-        'Please select a vehicle category first.',
+        'Vehicle Model Required',
+        'Please select your vehicle model.',
       );
       return;
     }
 
     if (_formKey.currentState!.validate()) {
+      // Mandatory documents validation (Aadhaar, DL, RC)
+      if (_aadharFrontFile == null && _aadharFrontController.text.trim().isEmpty) {
+        _showWarningSnackBar('Aadhaar Required', 'Please upload Aadhaar Card Front photo.');
+        return;
+      }
+      if (_aadharBackFile == null && _aadharBackController.text.trim().isEmpty) {
+        _showWarningSnackBar('Aadhaar Required', 'Please upload Aadhaar Card Back photo.');
+        return;
+      }
+      if (_dlFrontFile == null && _dlFrontController.text.trim().isEmpty) {
+        _showWarningSnackBar('License Required', 'Please upload Driving License Front photo.');
+        return;
+      }
+      if (_dlBackFile == null && _dlBackController.text.trim().isEmpty) {
+        _showWarningSnackBar('License Required', 'Please upload Driving License Back photo.');
+        return;
+      }
+      if (_rcBookFile == null && _rcBookController.text.trim().isEmpty) {
+        _showWarningSnackBar('RC Book Required', 'Please upload RC Book photo.');
+        return;
+      }
+
       final body = {
         "vehicleId": _selectedVehicle!.id,
         "registrationNumber": _plateController.text.trim(),
@@ -452,53 +475,49 @@ class _BecomeDriverScreenState extends State<BecomeDriverScreen> {
       }
     }
 
-    final String defaultFileName = defaultUrl.split('/').last;
     final hasFile = pickedFile != null;
     
-    Color cardBgColor = const Color(0xFFF8FAFC);
+    Color cardBgColor = Colors.white;
     Color cardBorderColor = const Color(0xFFE7E7EB);
-    double cardBorderWidth = 1.0;
-    Color iconBgColor = const Color(0xFFF1F1F4);
+    Color iconBgColor = const Color(0xFFF6F6F8);
     Color iconColor = const Color(0xFF64748B);
-    IconData cardIcon = Icons.cloud_upload_outlined;
+    IconData cardIcon = Icons.description_outlined;
     String statusBadgeText = '';
     Color statusBadgeColor = Colors.grey;
 
     if (hasFile) {
-      cardBgColor = const Color(0xFFEEF2FF);
-      cardBorderColor = const Color(0xFFE0E7FF);
-      cardBorderWidth = 1.2;
-      iconBgColor = const Color(0xFFE0E7FF);
-      iconColor = const Color(0xFF4F46E5);
-      cardIcon = Icons.file_present_rounded;
+      cardBgColor = const Color(0xFFF0FDF4);
+      cardBorderColor = const Color(0xFFBBF7D0);
+      iconBgColor = const Color(0xFFDCFCE7);
+      iconColor = const Color(0xFF16A34A);
+      cardIcon = Icons.check_circle_outline_rounded;
+      statusBadgeText = 'READY TO SUBMIT';
+      statusBadgeColor = const Color(0xFF16A34A);
     } else if (existingDoc != null) {
       final status = existingDoc.status.toUpperCase();
       if (status == 'APPROVED') {
         cardBgColor = const Color(0xFFF0FDF4);
-        cardBorderColor = const Color(0xFFDCFCE7);
-        cardBorderWidth = 1.2;
-        iconBgColor = const Color(0xFFD1FAE5);
-        iconColor = const Color(0xFF166534);
+        cardBorderColor = const Color(0xFFBBF7D0);
+        iconBgColor = const Color(0xFFDCFCE7);
+        iconColor = const Color(0xFF16A34A);
         cardIcon = Icons.check_circle_rounded;
         statusBadgeText = 'APPROVED';
         statusBadgeColor = const Color(0xFF16A34A);
       } else if (status == 'REJECTED') {
-        cardBgColor = const Color(0xFFFDEBEC);
-        cardBorderColor = const Color(0xFFFEE2E2);
-        cardBorderWidth = 1.2;
+        cardBgColor = const Color(0xFFFEF2F2);
+        cardBorderColor = const Color(0xFFFECACA);
         iconBgColor = const Color(0xFFFEE2E2);
-        iconColor = const Color(0xFF991B1B);
-        cardIcon = Icons.cancel_rounded;
+        iconColor = const Color(0xFFDC2626);
+        cardIcon = Icons.cancel_outlined;
         statusBadgeText = 'REJECTED';
         statusBadgeColor = const Color(0xFFDC2626);
       } else {
         cardBgColor = const Color(0xFFF0F9FF);
-        cardBorderColor = const Color(0xFFE0F2FE);
-        cardBorderWidth = 1.2;
+        cardBorderColor = const Color(0xFFBAE6FD);
         iconBgColor = const Color(0xFFE0F2FE);
         iconColor = const Color(0xFF0284C7);
-        cardIcon = Icons.hourglass_empty_rounded;
-        statusBadgeText = 'PENDING';
+        cardIcon = Icons.hourglass_top_rounded;
+        statusBadgeText = 'PENDING REVIEW';
         statusBadgeColor = const Color(0xFF0284C7);
       }
     }
@@ -507,116 +526,150 @@ class _BecomeDriverScreenState extends State<BecomeDriverScreen> {
         ? pickedFile.name 
         : (existingDoc != null 
             ? existingDoc.fileUrl.split("/").last 
-            : 'No file selected');
+            : 'Tap to upload photo (Max 1 MB)');
 
     return Container(
-      margin: const EdgeInsets.only(bottom: 14),
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: cardBgColor,
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(14),
         border: Border.all(
           color: cardBorderColor,
-          width: cardBorderWidth,
+          width: 1.2,
         ),
-        boxShadow: (hasFile || existingDoc != null) 
-            ? [BoxShadow(color: Colors.black.withOpacity(0.015), blurRadius: 4, offset: const Offset(0, 2))]
-            : [],
       ),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              color: iconBgColor,
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Icon(
-              cardIcon,
-              color: iconColor,
-              size: 20,
-            ),
-          ),
-          SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
+          Row(
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: iconBgColor,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                alignment: Alignment.center,
+                child: Icon(cardIcon, color: iconColor, size: 20),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Expanded(
-                      child: Text(
-                        title,
-                        style: GoogleFonts.poppins(
-                          color: Color(0xFF1E293B),
-                          fontSize: 13,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ),
-                    if (statusBadgeText.isNotEmpty)
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                        decoration: BoxDecoration(
-                          color: statusBadgeColor.withOpacity(0.1),
-                          borderRadius: BorderRadius.circular(4),
-                        ),
-                        child: Text(
-                          statusBadgeText,
-                          style: GoogleFonts.poppins(
-                            color: statusBadgeColor,
-                            fontSize: 9,
-                            fontWeight: FontWeight.bold,
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            title,
+                            style: GoogleFonts.poppins(
+                              color: const Color(0xFF121214),
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
                         ),
-                      ),
+                        if (statusBadgeText.isNotEmpty)
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                            decoration: BoxDecoration(
+                              color: statusBadgeColor.withOpacity(0.12),
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: Text(
+                              statusBadgeText,
+                              style: GoogleFonts.poppins(
+                                color: statusBadgeColor,
+                                fontSize: 9.5,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 3),
+                    Row(
+                      children: [
+                        if (hasFile || existingDoc != null)
+                          const Padding(
+                            padding: EdgeInsets.only(right: 4),
+                            child: Icon(Icons.check_circle, size: 12, color: Color(0xFF16A34A)),
+                          ),
+                        Expanded(
+                          child: Text(
+                            displayName,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: GoogleFonts.poppins(
+                              color: (hasFile || existingDoc != null)
+                                  ? const Color(0xFF334155)
+                                  : const Color(0xFF94A3B8),
+                              fontSize: 11,
+                              fontWeight: (hasFile || existingDoc != null) ? FontWeight.w500 : FontWeight.normal,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                   ],
                 ),
-                SizedBox(height: 4),
-                Text(
-                  displayName,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.poppins(
-                    color: (hasFile || existingDoc != null) ? const Color(0xFF334155) : const Color(0xFF64748B),
-                    fontSize: 11.5,
+              ),
+              const SizedBox(width: 10),
+              InkWell(
+                onTap: onTap,
+                borderRadius: BorderRadius.circular(10),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: (hasFile || existingDoc != null)
+                        ? const Color(0xFFF1F5F9)
+                        : const Color(0xFFE31C2E),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Text(
+                    (hasFile || existingDoc != null) ? 'Change' : 'Upload',
+                    style: GoogleFonts.poppins(
+                      color: (hasFile || existingDoc != null)
+                          ? const Color(0xFF334155)
+                          : Colors.white,
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ),
-                if (existingDoc != null && existingDoc.status.toUpperCase() == 'REJECTED' && existingDoc.rejectionReason != null) ...[
-                  SizedBox(height: 4),
-                  Text(
-                    'Reason: ${existingDoc.rejectionReason}',
-                    style: GoogleFonts.poppins(
-                      color: Color(0xFFB91C1C),
-                      fontSize: 10.5,
-                      fontWeight: FontWeight.bold,
+              ),
+            ],
+          ),
+          if (existingDoc != null &&
+              existingDoc.status.toUpperCase() == 'REJECTED' &&
+              existingDoc.rejectionReason != null) ...[
+            const SizedBox(height: 10),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFEE2E2),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Row(
+                children: [
+                  const Icon(Icons.error_outline, size: 14, color: Color(0xFFDC2626)),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      'Reason: ${existingDoc.rejectionReason}',
+                      style: GoogleFonts.poppins(
+                        color: const Color(0xFFDC2626),
+                        fontSize: 11,
+                        fontWeight: FontWeight.w500,
+                      ),
                     ),
                   ),
                 ],
-              ],
-            ),
-          ),
-          SizedBox(width: 12),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: (hasFile || existingDoc != null) ? const Color(0xFFEFF6FF) : const Color(0xFFE31C2E),
-              foregroundColor: (hasFile || existingDoc != null) ? const Color(0xFF1E40AF) : Colors.white,
-              elevation: 0,
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-              minimumSize: Size.zero,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(8),
               ),
             ),
-            onPressed: onTap,
-            child: Text(
-              (hasFile || existingDoc != null) ? 'Change' : 'Upload',
-              style: GoogleFonts.poppins(
-                fontSize: 11,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
+          ],
         ],
       ),
     );
@@ -778,12 +831,12 @@ class _BecomeDriverScreenState extends State<BecomeDriverScreen> {
   Widget _buildRegistrationFlow(String? name, String? phone, DriverHomeProvider driverProvider) {
     return Column(
       children: [
-        SizedBox(height: 14),
+        const SizedBox(height: 10),
         _buildStepIndicator(),
-        SizedBox(height: 24),
+        const SizedBox(height: 16),
         Expanded(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 10.0),
+            padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 8.0),
             child: _currentStep == 1
                 ? _buildStep1Onboarding()
                 : _buildStep2Form(name, phone, driverProvider),
@@ -795,13 +848,18 @@ class _BecomeDriverScreenState extends State<BecomeDriverScreen> {
 
   Widget _buildStepIndicator() {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 40),
+      margin: const EdgeInsets.symmetric(horizontal: 20),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF8F9FA),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: const Color(0xFFE7E7EB)),
+      ),
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          _buildStepNode(1, 'Onboard'),
+          _buildStepNode(1, '1. Overview'),
           _buildStepLine(1),
-          _buildStepNode(2, 'Details'),
+          _buildStepNode(2, '2. Vehicle & Docs'),
         ],
       ),
     );
@@ -811,42 +869,38 @@ class _BecomeDriverScreenState extends State<BecomeDriverScreen> {
     final isActive = _currentStep >= step;
     final isCurrent = _currentStep == step;
     
-    return Column(
+    return Row(
+      mainAxisSize: MainAxisSize.min,
       children: [
         AnimatedContainer(
           duration: const Duration(milliseconds: 300),
-          width: 32,
-          height: 32,
+          width: 26,
+          height: 26,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            color: isActive ? const Color(0xFFFDEBEC) : const Color(0xFFF6F6F8),
-            border: Border.all(
-              color: isActive ? const Color(0xFFE31C2E) : const Color(0xFFE7E7EB),
-              width: 1.5,
-            ),
-            boxShadow: isCurrent 
-                ? [BoxShadow(color: const Color(0xFFE31C2E).withOpacity(0.1), blurRadius: 6, spreadRadius: 1)]
-                : [],
+            color: isActive ? const Color(0xFFE31C2E) : const Color(0xFFE7E7EB),
           ),
           alignment: Alignment.center,
           child: isActive && _currentStep > step
-              ? Icon(Icons.check_rounded, color: Color(0xFFE31C2E), size: 16)
+              ? const Icon(Icons.check_rounded, color: Colors.white, size: 15)
               : Text(
                   step.toString(),
                   style: GoogleFonts.poppins(
-                    color: isActive ? const Color(0xFFE31C2E) : const Color(0xFFB0B8C4),
+                    color: isActive ? Colors.white : const Color(0xFF6C6F79),
                     fontWeight: FontWeight.bold,
-                    fontSize: 12,
+                    fontSize: 11,
                   ),
                 ),
         ),
-        SizedBox(height: 6),
+        const SizedBox(width: 8),
         Text(
           label,
           style: GoogleFonts.poppins(
-            color: isActive ? const Color(0xFF121214) : const Color(0xFFB0B8C4),
-            fontSize: 11,
-            fontWeight: isCurrent ? FontWeight.bold : FontWeight.normal,
+            color: isCurrent
+                ? const Color(0xFF121214)
+                : (isActive ? const Color(0xFF121214) : const Color(0xFF8C93A0)),
+            fontSize: 12,
+            fontWeight: isCurrent ? FontWeight.bold : FontWeight.w500,
           ),
         ),
       ],
@@ -858,7 +912,7 @@ class _BecomeDriverScreenState extends State<BecomeDriverScreen> {
     return Expanded(
       child: Container(
         height: 2,
-        margin: const EdgeInsets.only(bottom: 18),
+        margin: const EdgeInsets.symmetric(horizontal: 12),
         color: isPassed ? const Color(0xFFE31C2E) : const Color(0xFFE7E7EB),
       ),
     );
@@ -868,70 +922,148 @@ class _BecomeDriverScreenState extends State<BecomeDriverScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SizedBox(height: 12),
-        Text(
-          'Registration Form',
-          textAlign: TextAlign.center,
-          style: GoogleFonts.poppins(
-            color: Color(0xFF121214),
-            fontSize: 22,
-            fontWeight: FontWeight.bold,
-            letterSpacing: -0.5,
-          ),
-        ),
-        SizedBox(height: 10),
-        Padding(
-          padding: EdgeInsets.symmetric(horizontal: 8.0),
-          child: Text(
-            'Register your vehicle, share your details, and start taking bookings in your area. Get verified within minutes!',
-            textAlign: TextAlign.center,
-            style: GoogleFonts.poppins(
-              color: Color(0xFF4A5568),
-              fontSize: 13,
-              height: 1.5,
-            ),
-          ),
-        ),
-        SizedBox(height: 24),
-        
-        // Perks Section (Grouped in a single clean modern Card container to fit without scrolling)
+        // Welcome Hero Card
         Container(
           padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
-            color: const Color(0xFFF6F6F8),
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: const Color(0xFFE7E7EB)),
+            gradient: const LinearGradient(
+              colors: [Color(0xFFFFF5F5), Color(0xFFFFFFFF)],
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+            ),
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: const Color(0xFFFECACA), width: 1.2),
           ),
           child: Column(
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              _buildPerkRowSimple(
-                icon: Icons.account_balance_wallet_outlined,
-                title: 'Daily Payments',
-                desc: 'Direct transfer to your bank account with complete transparency on every payout.',
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFE31C2E),
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.delivery_dining_rounded, color: Colors.white, size: 14),
+                    const SizedBox(width: 6),
+                    Text(
+                      'JOIN DRIVER PARTNER',
+                      style: GoogleFonts.poppins(
+                        color: Colors.white,
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.bold,
+                        letterSpacing: 0.5,
+                      ),
+                    ),
+                  ],
+                ),
               ),
-              const Divider(height: 28, color: Color(0xFFE7E7EB), thickness: 1),
-              _buildPerkRowSimple(
-                icon: Icons.schedule_rounded,
-                title: 'Flexible Timing',
-                desc: 'Turn on Driver Mode whenever you are ready to earn. Be your own boss.',
+              const SizedBox(height: 12),
+              Text(
+                'Drive & Earn Daily with Riderzz',
+                textAlign: TextAlign.center,
+                style: GoogleFonts.poppins(
+                  color: const Color(0xFF121214),
+                  fontSize: 20,
+                  fontWeight: FontWeight.bold,
+                  letterSpacing: -0.3,
+                ),
               ),
-              const Divider(height: 28, color: Color(0xFFE7E7EB), thickness: 1),
-              _buildPerkRowSimple(
-                icon: Icons.shield_outlined,
-                title: 'Safe & Supported Rides',
-                desc: 'Riderzz covers support and ride assistance on every transaction.',
+              const SizedBox(height: 8),
+              Text(
+                'Drive your bike, auto, car, or truck. Take delivery orders in your area and get money sent directly to your bank account every day.',
+                textAlign: TextAlign.center,
+                style: GoogleFonts.poppins(
+                  color: const Color(0xFF4A5568),
+                  fontSize: 12.5,
+                  height: 1.5,
+                ),
               ),
             ],
           ),
         ),
-        
-        SizedBox(height: 32),
+        const SizedBox(height: 20),
+
+        // How it works - 3 Simple Steps
+        Text(
+          'How it works in 3 easy steps:',
+          style: GoogleFonts.poppins(
+            color: const Color(0xFF121214),
+            fontSize: 14,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        const SizedBox(height: 10),
+        Row(
+          children: [
+            Expanded(
+              child: _buildEasyStepCard(
+                stepNum: '1',
+                title: 'Enter Details',
+                desc: 'Vehicle & license info',
+                icon: Icons.edit_note_rounded,
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: _buildEasyStepCard(
+                stepNum: '2',
+                title: 'Upload Photos',
+                desc: 'RC & license photos',
+                icon: Icons.camera_alt_outlined,
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: _buildEasyStepCard(
+                stepNum: '3',
+                title: 'Start Earning',
+                desc: 'Quick 24h approval',
+                icon: Icons.payments_outlined,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 20),
+
+        // Quick checklist note
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          decoration: BoxDecoration(
+            color: const Color(0xFFEFF6FF),
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: const Color(0xFFDBEAFE)),
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Icon(Icons.check_circle_rounded, color: Color(0xFF2563EB), size: 18),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  'What you need to register: Driving License, Vehicle RC Book, and Aadhaar or PAN card.',
+                  style: GoogleFonts.poppins(
+                    color: const Color(0xFF1E40AF),
+                    fontSize: 11.5,
+                    height: 1.4,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 26),
+
+        // Continue Button
         ElevatedButton(
           style: ElevatedButton.styleFrom(
             backgroundColor: const Color(0xFFE31C2E),
             foregroundColor: Colors.white,
             padding: const EdgeInsets.symmetric(vertical: 16),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
             elevation: 0,
           ),
           onPressed: () {
@@ -941,58 +1073,84 @@ class _BecomeDriverScreenState extends State<BecomeDriverScreen> {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Text(
-                'Start Application',
-                style: GoogleFonts.poppins(fontSize: 15, fontWeight: FontWeight.w500),
+                'Continue to Registration',
+                style: GoogleFonts.poppins(fontSize: 15, fontWeight: FontWeight.w600),
               ),
-              SizedBox(width: 8),
-              Icon(Icons.arrow_forward_rounded, size: 16),
+              const SizedBox(width: 8),
+              const Icon(Icons.arrow_forward_rounded, size: 18),
             ],
           ),
         ),
+        const SizedBox(height: 10),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const Icon(Icons.lock_outline_rounded, size: 13, color: Color(0xFF6C6F79)),
+            const SizedBox(width: 4),
+            Text(
+              '100% Safe & Secure verification by Riderzz',
+              style: GoogleFonts.poppins(
+                fontSize: 11,
+                color: const Color(0xFF6C6F79),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 16),
       ],
     );
   }
 
-  Widget _buildPerkRowSimple({required IconData icon, required String title, required String desc}) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Container(
-          padding: const EdgeInsets.all(8),
-          decoration: BoxDecoration(
-            color: const Color(0xFFFDEBEC),
-            borderRadius: BorderRadius.circular(8),
+  Widget _buildEasyStepCard({
+    required String stepNum,
+    required String title,
+    required String desc,
+    required IconData icon,
+  }) {
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF8F9FA),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: const Color(0xFFE7E7EB)),
+      ),
+      child: Column(
+        children: [
+          Container(
+            width: 28,
+            height: 28,
+            decoration: const BoxDecoration(
+              shape: BoxShape.circle,
+              color: Color(0xFFFDEBEC),
+            ),
+            alignment: Alignment.center,
+            child: Icon(icon, color: const Color(0xFFE31C2E), size: 15),
           ),
-          child: Icon(icon, color: const Color(0xFFE31C2E), size: 18),
-        ),
-        SizedBox(width: 14),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                title,
-                style: GoogleFonts.poppins(
-                  color: Color(0xFF121214),
-                  fontSize: 13,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              SizedBox(height: 4),
-              Text(
-                desc,
-                style: GoogleFonts.poppins(
-                  color: Color(0xFF6C6F79),
-                  fontSize: 11.5,
-                  height: 1.4,
-                ),
-              ),
-            ],
+          const SizedBox(height: 8),
+          Text(
+            title,
+            textAlign: TextAlign.center,
+            style: GoogleFonts.poppins(
+              color: const Color(0xFF121214),
+              fontSize: 11.5,
+              fontWeight: FontWeight.bold,
+            ),
           ),
-        ),
-      ],
+          const SizedBox(height: 2),
+          Text(
+            desc,
+            textAlign: TextAlign.center,
+            style: GoogleFonts.poppins(
+              color: const Color(0xFF6C6F79),
+              fontSize: 9.5,
+              height: 1.2,
+            ),
+          ),
+        ],
+      ),
     );
   }
+
 
   Widget _buildStep2Form(String? name, String? phone, DriverHomeProvider driverProvider) {
     return Form(
@@ -1000,70 +1158,71 @@ class _BecomeDriverScreenState extends State<BecomeDriverScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          // Screen Title
           Text(
             'Vehicle & License Info',
-            style: GoogleFonts.poppins(color: Color(0xFF121214), fontSize: 18, fontWeight: FontWeight.bold),
+            style: GoogleFonts.poppins(
+              color: const Color(0xFF121214),
+              fontSize: 18,
+              fontWeight: FontWeight.bold,
+            ),
           ),
-          SizedBox(height: 6),
-          Text(
-            'Provide accurate details so our admin team can approve your application quickly.',
-            style: GoogleFonts.poppins(color: Color(0xFF6C6F79), fontSize: 13),
-          ),
-          SizedBox(height: 20),
+          const SizedBox(height: 14),
 
-          // User Personal Info (Read-only)
+          // User Personal Info Banner (Read-only, clean compact)
           Container(
-            padding: const EdgeInsets.all(14),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
             decoration: BoxDecoration(
-              color: const Color(0xFFF6F6F8),
-              borderRadius: BorderRadius.circular(24),
+              color: const Color(0xFFF8F9FA),
+              borderRadius: BorderRadius.circular(12),
               border: Border.all(color: const Color(0xFFE7E7EB)),
             ),
             child: Row(
               children: [
-                Icon(Icons.person_rounded, color: Color(0xFFB0B8C4), size: 20),
-                SizedBox(width: 12),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      name ?? 'Applicant Name',
-                      style: GoogleFonts.poppins(color: Color(0xFF121214), fontSize: 14, fontWeight: FontWeight.bold),
+                const Icon(Icons.person_outline_rounded, color: Color(0xFF6C6F79), size: 18),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    '${name ?? 'Driver Applicant'}  •  ${phone ?? '+91 --'}',
+                    style: GoogleFonts.poppins(
+                      color: const Color(0xFF121214),
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
                     ),
-                    SizedBox(height: 2),
-                    Text(
-                      phone ?? '+91 9999999999',
-                      style: GoogleFonts.poppins(color: Color(0xFF6C6F79), fontSize: 12),
-                    ),
-                  ],
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ),
-                const Spacer(),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                   decoration: BoxDecoration(
                     color: const Color(0xFFE7F7EF),
-                    borderRadius: BorderRadius.circular(8),
+                    borderRadius: BorderRadius.circular(6),
                   ),
                   child: Text(
-                    'Verified Profile',
-                    style: GoogleFonts.poppins(color: Color(0xFF1C9A5B), fontSize: 10, fontWeight: FontWeight.bold),
+                    'Verified',
+                    style: GoogleFonts.poppins(
+                      color: const Color(0xFF1C9A5B),
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                 ),
               ],
             ),
           ),
-          SizedBox(height: 20),
+          const SizedBox(height: 20),
 
-          // Select Available Vehicle Category
-          Text(
-            'Select Vehicle Category',
-            style: GoogleFonts.poppins(color: Color(0xFF6C6F79), fontSize: 12, fontWeight: FontWeight.w500),
+          // SECTION 1: VEHICLE SELECTION
+          _buildFormSectionHeader(
+            sectionNumber: '1',
+            title: 'Select Vehicle Type',
           ),
           const SizedBox(height: 10),
 
-          // 4 Category Cards in sequence (TWO_WHEELER, THREE_WHEELER, FOUR_WHEELER, TRUCK)
+          // Category Cards (TWO_WHEELER, THREE_WHEELER, FOUR_WHEELER, TRUCK)
           SizedBox(
-            height: 106,
+            height: 98,
             child: ListView.builder(
               scrollDirection: Axis.horizontal,
               itemCount: _kDriverVehicleCategories.length,
@@ -1074,32 +1233,23 @@ class _BecomeDriverScreenState extends State<BecomeDriverScreen> {
                 return GestureDetector(
                   onTap: () => _onCategorySelected(cat.key),
                   child: Container(
-                    width: 86,
-                    margin: const EdgeInsets.only(right: 12),
+                    width: 82,
+                    margin: const EdgeInsets.only(right: 10),
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         AnimatedContainer(
                           duration: const Duration(milliseconds: 200),
-                          width: 86,
-                          height: 66,
-                          padding: const EdgeInsets.all(8),
+                          width: 82,
+                          height: 62,
+                          padding: const EdgeInsets.all(7),
                           decoration: BoxDecoration(
-                            color: isSelected ? const Color(0xFFFDEBEC) : const Color(0xFFF6F6F8),
-                            borderRadius: BorderRadius.circular(16),
+                            color: isSelected ? const Color(0xFFFDEBEC) : const Color(0xFFF8F9FA),
+                            borderRadius: BorderRadius.circular(12),
                             border: Border.all(
                               color: isSelected ? const Color(0xFFE31C2E) : const Color(0xFFE7E7EB),
                               width: isSelected ? 2.0 : 1.2,
                             ),
-                            boxShadow: isSelected
-                                ? [
-                                    BoxShadow(
-                                      color: const Color(0xFFE31C2E).withValues(alpha: 0.15),
-                                      blurRadius: 8,
-                                      offset: const Offset(0, 3),
-                                    ),
-                                  ]
-                                : null,
                           ),
                           child: Center(
                             child: Image.asset(
@@ -1107,13 +1257,13 @@ class _BecomeDriverScreenState extends State<BecomeDriverScreen> {
                               fit: BoxFit.contain,
                               errorBuilder: (context, error, stackTrace) => const Icon(
                                 Icons.local_shipping_rounded,
-                                size: 32,
+                                size: 28,
                                 color: Color(0xFFE31C2E),
                               ),
                             ),
                           ),
                         ),
-                        const SizedBox(height: 6),
+                        const SizedBox(height: 5),
                         Text(
                           cat.title,
                           textAlign: TextAlign.center,
@@ -1133,161 +1283,185 @@ class _BecomeDriverScreenState extends State<BecomeDriverScreen> {
             ),
           ),
 
-          const SizedBox(height: 16),
+          const SizedBox(height: 14),
 
-          // Sub-section: Select Specific Vehicle of chosen category
-          Text(
-            'Select Vehicle Model',
-            style: GoogleFonts.poppins(color: Color(0xFF6C6F79), fontSize: 12, fontWeight: FontWeight.w500),
-          ),
-          const SizedBox(height: 8),
-
-          if (_isLoadingCategoryVehicles) ...[
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 14.0),
+          // Sub-section: Select Specific Vehicle Model
+          if (_selectedCategoryKey == null) ...[
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              decoration: BoxDecoration(
+                color: const Color(0xFFF8F9FA),
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: const Color(0xFFE7E7EB)),
+              ),
               child: Row(
                 children: [
-                  const SizedBox(
-                    width: 20,
-                    height: 20,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      valueColor: AlwaysStoppedAnimation<Color>(Color(0xFFE31C2E)),
+                  const Icon(Icons.touch_app_outlined, size: 16, color: Color(0xFF6C6F79)),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'Please select your vehicle type above to view models',
+                      style: GoogleFonts.poppins(color: const Color(0xFF6C6F79), fontSize: 12),
                     ),
-                  ),
-                  const SizedBox(width: 12),
-                  Text(
-                    'Loading available vehicles...',
-                    style: GoogleFonts.poppins(color: const Color(0xFF6C6F79), fontSize: 12),
                   ),
                 ],
               ),
             ),
-          ] else if (_categoryVehicles.isEmpty) ...[
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: const Color(0xFFFFF7ED),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: const Color(0xFFFED7AA)),
-              ),
-              child: Text(
-                'No vehicle models available for this category.',
-                style: GoogleFonts.poppins(color: const Color(0xFFC2410C), fontSize: 12),
+          ] else ...[
+            Text(
+              'Select Vehicle Model',
+              style: GoogleFonts.poppins(
+                color: const Color(0xFF121214),
+                fontSize: 12.5,
+                fontWeight: FontWeight.w600,
               ),
             ),
-          ] else ...[
-            SizedBox(
-              height: 106,
-              child: ListView.builder(
-                scrollDirection: Axis.horizontal,
-                itemCount: _categoryVehicles.length,
-                itemBuilder: (context, index) {
-                  final vt = _categoryVehicles[index];
-                  final isSelected = _selectedVehicle?.id == vt.id;
+            const SizedBox(height: 8),
 
-                  final categoryAsset = _kDriverVehicleCategories
-                      .firstWhere(
-                        (c) => c.key == _selectedCategoryKey,
-                        orElse: () => _kDriverVehicleCategories.first,
-                      )
-                      .assetPath;
+            if (_isLoadingCategoryVehicles) ...[
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 12.0),
+                child: Row(
+                  children: [
+                    const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        valueColor: AlwaysStoppedAnimation<Color>(Color(0xFFE31C2E)),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Text(
+                      'Loading models...',
+                      style: GoogleFonts.poppins(color: const Color(0xFF6C6F79), fontSize: 12),
+                    ),
+                  ],
+                ),
+              ),
+            ] else if (_categoryVehicles.isEmpty) ...[
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFFF7ED),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: const Color(0xFFFED7AA)),
+                ),
+                child: Text(
+                  'No models available for this category.',
+                  style: GoogleFonts.poppins(color: const Color(0xFFC2410C), fontSize: 12),
+                ),
+              ),
+            ] else ...[
+              SizedBox(
+                height: 98,
+                child: ListView.builder(
+                  scrollDirection: Axis.horizontal,
+                  itemCount: _categoryVehicles.length,
+                  itemBuilder: (context, index) {
+                    final vt = _categoryVehicles[index];
+                    final isSelected = _selectedVehicle?.id == vt.id;
 
-                  Widget vehicleImageWidget;
-                  if (vt.iconUrl != null && vt.iconUrl!.isNotEmpty) {
-                    vehicleImageWidget = Image.network(
-                      vt.iconUrl!,
-                      fit: BoxFit.contain,
-                      errorBuilder: (context, error, stackTrace) => Image.asset(
+                    final categoryAsset = _kDriverVehicleCategories
+                        .firstWhere(
+                          (c) => c.key == _selectedCategoryKey,
+                          orElse: () => _kDriverVehicleCategories.first,
+                        )
+                        .assetPath;
+
+                    Widget vehicleImageWidget;
+                    if (vt.iconUrl != null && vt.iconUrl!.isNotEmpty) {
+                      vehicleImageWidget = Image.network(
+                        vt.iconUrl!,
+                        fit: BoxFit.contain,
+                        errorBuilder: (context, error, stackTrace) => Image.asset(
+                          categoryAsset,
+                          fit: BoxFit.contain,
+                          errorBuilder: (context, error, stackTrace) => const Icon(
+                            Icons.local_shipping_rounded,
+                            color: Color(0xFFE31C2E),
+                            size: 28,
+                          ),
+                        ),
+                      );
+                    } else {
+                      vehicleImageWidget = Image.asset(
                         categoryAsset,
                         fit: BoxFit.contain,
                         errorBuilder: (context, error, stackTrace) => const Icon(
                           Icons.local_shipping_rounded,
                           color: Color(0xFFE31C2E),
-                          size: 30,
+                          size: 28,
+                        ),
+                      );
+                    }
+
+                    return GestureDetector(
+                      onTap: () {
+                        setState(() => _selectedVehicle = vt);
+                      },
+                      child: Container(
+                        width: 82,
+                        margin: const EdgeInsets.only(right: 10),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            AnimatedContainer(
+                              duration: const Duration(milliseconds: 200),
+                              width: 82,
+                              height: 62,
+                              padding: const EdgeInsets.all(7),
+                              decoration: BoxDecoration(
+                                color: isSelected ? const Color(0xFFFDEBEC) : const Color(0xFFF8F9FA),
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(
+                                  color: isSelected ? const Color(0xFFE31C2E) : const Color(0xFFE7E7EB),
+                                  width: isSelected ? 2.0 : 1.2,
+                                ),
+                              ),
+                              child: Center(
+                                child: vehicleImageWidget,
+                              ),
+                            ),
+                            const SizedBox(height: 5),
+                            Text(
+                              vt.name,
+                              textAlign: TextAlign.center,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: GoogleFonts.poppins(
+                                color: isSelected ? const Color(0xFFE31C2E) : const Color(0xFF121214),
+                                fontSize: 11,
+                                fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+                                height: 1.2,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     );
-                  } else {
-                    vehicleImageWidget = Image.asset(
-                      categoryAsset,
-                      fit: BoxFit.contain,
-                      errorBuilder: (context, error, stackTrace) => const Icon(
-                        Icons.local_shipping_rounded,
-                        color: Color(0xFFE31C2E),
-                        size: 30,
-                      ),
-                    );
-                  }
-
-                  return GestureDetector(
-                    onTap: () {
-                      setState(() => _selectedVehicle = vt);
-                    },
-                    child: Container(
-                      width: 86,
-                      margin: const EdgeInsets.only(right: 12),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          AnimatedContainer(
-                            duration: const Duration(milliseconds: 200),
-                            width: 86,
-                            height: 66,
-                            padding: const EdgeInsets.all(8),
-                            decoration: BoxDecoration(
-                              color: isSelected ? const Color(0xFFFDEBEC) : const Color(0xFFF6F6F8),
-                              borderRadius: BorderRadius.circular(16),
-                              border: Border.all(
-                                color: isSelected ? const Color(0xFFE31C2E) : const Color(0xFFE7E7EB),
-                                width: isSelected ? 2.0 : 1.2,
-                              ),
-                              boxShadow: isSelected
-                                  ? [
-                                      BoxShadow(
-                                        color: const Color(0xFFE31C2E).withValues(alpha: 0.15),
-                                        blurRadius: 8,
-                                        offset: const Offset(0, 3),
-                                      ),
-                                    ]
-                                  : null,
-                            ),
-                            child: Center(
-                              child: vehicleImageWidget,
-                            ),
-                          ),
-                          const SizedBox(height: 6),
-                          Text(
-                            vt.name,
-                            textAlign: TextAlign.center,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: GoogleFonts.poppins(
-                              color: isSelected ? const Color(0xFFE31C2E) : const Color(0xFF121214),
-                              fontSize: 11,
-                              fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
-                              height: 1.2,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  );
-                },
+                  },
+                ),
               ),
-            ),
+            ],
           ],
-          SizedBox(height: 20),
+          const SizedBox(height: 20),
+
+          // SECTION 2: VEHICLE & LICENSE DETAILS
+          _buildFormSectionHeader(
+            sectionNumber: '2',
+            title: 'Vehicle & License Details',
+          ),
+          const SizedBox(height: 12),
 
           // Driving License Input
-          Text(
-            'Driving License Number',
-            style: GoogleFonts.poppins(color: Color(0xFF6C6F79), fontSize: 12, fontWeight: FontWeight.w500),
-          ),
-          SizedBox(height: 8),
+          _buildFieldLabel('Driving License (DL) Number', isRequired: true),
+          const SizedBox(height: 6),
           TextFormField(
             controller: _licenseController,
-            style: GoogleFonts.poppins(color: Color(0xFF121214), fontSize: 14),
+            textCapitalization: TextCapitalization.characters,
+            style: GoogleFonts.poppins(color: const Color(0xFF121214), fontSize: 14, fontWeight: FontWeight.w500),
             decoration: _buildInputDecoration('e.g. DL1420241234567', Icons.badge_outlined),
             validator: (value) {
               if (value == null || value.trim().isEmpty) {
@@ -1299,22 +1473,19 @@ class _BecomeDriverScreenState extends State<BecomeDriverScreen> {
               return null;
             },
           ),
-          SizedBox(height: 20),
+          const SizedBox(height: 14),
 
           // Vehicle Plate Number Input
-          Text(
-            'Vehicle Plate Number',
-            style: GoogleFonts.poppins(color: Color(0xFF6C6F79), fontSize: 12, fontWeight: FontWeight.w500),
-          ),
-          SizedBox(height: 8),
+          _buildFieldLabel('Vehicle Number Plate', isRequired: true),
+          const SizedBox(height: 6),
           TextFormField(
             controller: _plateController,
-            style: GoogleFonts.poppins(color: Color(0xFF121214), fontSize: 14),
             textCapitalization: TextCapitalization.characters,
+            style: GoogleFonts.poppins(color: const Color(0xFF121214), fontSize: 14, fontWeight: FontWeight.w500),
             decoration: _buildInputDecoration('e.g. DL01AB1234', Icons.pin_outlined),
             validator: (value) {
               if (value == null || value.trim().isEmpty) {
-                return 'License plate number is required';
+                return 'Vehicle plate number is required';
               }
               if (value.trim().length < 4) {
                 return 'Enter a valid license plate';
@@ -1322,44 +1493,40 @@ class _BecomeDriverScreenState extends State<BecomeDriverScreen> {
               return null;
             },
           ),
-          SizedBox(height: 20),
+          const SizedBox(height: 14),
 
           // Vehicle Color and Manufacturing Year
           Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      'Vehicle Color',
-                      style: GoogleFonts.poppins(color: Color(0xFF6C6F79), fontSize: 12, fontWeight: FontWeight.w500),
-                    ),
-                    SizedBox(height: 8),
+                    _buildFieldLabel('Vehicle Color', isRequired: true),
+                    const SizedBox(height: 6),
                     TextFormField(
                       controller: _colorController,
-                      style: GoogleFonts.poppins(color: Color(0xFF121214), fontSize: 14),
-                      decoration: _buildInputDecoration('e.g. White', Icons.color_lens_outlined),
+                      textCapitalization: TextCapitalization.words,
+                      style: GoogleFonts.poppins(color: const Color(0xFF121214), fontSize: 14, fontWeight: FontWeight.w500),
+                      decoration: _buildInputDecoration('e.g. White', Icons.palette_outlined),
                       validator: (value) => value == null || value.trim().isEmpty ? 'Color is required' : null,
                     ),
                   ],
                 ),
               ),
-              SizedBox(width: 16),
+              const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      'Manufacturing Year',
-                      style: GoogleFonts.poppins(color: Color(0xFF6C6F79), fontSize: 12, fontWeight: FontWeight.w500),
-                    ),
-                    SizedBox(height: 8),
+                    _buildFieldLabel('Model Year', isRequired: true),
+                    const SizedBox(height: 6),
                     TextFormField(
                       controller: _yearController,
                       readOnly: true,
                       onTap: () => _selectYear(context),
-                      style: GoogleFonts.poppins(color: Color(0xFF121214), fontSize: 14),
+                      style: GoogleFonts.poppins(color: const Color(0xFF121214), fontSize: 14, fontWeight: FontWeight.w500),
                       decoration: _buildInputDecoration('Select Year', Icons.calendar_today_outlined),
                       validator: (value) {
                         if (value == null || value.trim().isEmpty) return 'Year is required';
@@ -1372,97 +1539,81 @@ class _BecomeDriverScreenState extends State<BecomeDriverScreen> {
               ),
             ],
           ),
-          SizedBox(height: 20),
+          const SizedBox(height: 14),
 
           // License Expiry and Insurance Expiry Dates
           Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      'License Expiry',
-                      style: GoogleFonts.poppins(color: Color(0xFF6C6F79), fontSize: 12, fontWeight: FontWeight.w500),
-                    ),
-                    SizedBox(height: 8),
+                    _buildFieldLabel('DL Expiry Date', isRequired: true),
+                    const SizedBox(height: 6),
                     TextFormField(
                       controller: _licenseExpiryController,
                       readOnly: true,
                       onTap: () => _selectLicenseExpiry(context),
-                      style: GoogleFonts.poppins(color: Color(0xFF121214), fontSize: 14),
-                      decoration: _buildInputDecoration('Select Expiry Date', Icons.date_range_outlined),
-                      validator: (value) => value == null || value.trim().isEmpty ? 'Expiry required' : null,
+                      style: GoogleFonts.poppins(color: const Color(0xFF121214), fontSize: 14, fontWeight: FontWeight.w500),
+                      decoration: _buildInputDecoration('YYYY-MM-DD', Icons.date_range_outlined),
+                      validator: (value) => value == null || value.trim().isEmpty ? 'DL expiry required' : null,
                     ),
                   ],
                 ),
               ),
-              SizedBox(width: 16),
+              const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      'Insurance Expiry',
-                      style: GoogleFonts.poppins(color: Color(0xFF6C6F79), fontSize: 12, fontWeight: FontWeight.w500),
-                    ),
-                    SizedBox(height: 8),
+                    _buildFieldLabel('Insurance Expiry', isRequired: true),
+                    const SizedBox(height: 6),
                     TextFormField(
                       controller: _insuranceExpiryController,
                       readOnly: true,
                       onTap: () => _selectInsuranceExpiry(context),
-                      style: GoogleFonts.poppins(color: Color(0xFF121214), fontSize: 14),
-                      decoration: _buildInputDecoration('Select Expiry Date', Icons.date_range_outlined),
-                      validator: (value) => value == null || value.trim().isEmpty ? 'Expiry required' : null,
+                      style: GoogleFonts.poppins(color: const Color(0xFF121214), fontSize: 14, fontWeight: FontWeight.w500),
+                      decoration: _buildInputDecoration('YYYY-MM-DD', Icons.security_outlined),
+                      validator: (value) => value == null || value.trim().isEmpty ? 'Insurance required' : null,
                     ),
                   ],
                 ),
               ),
             ],
           ),
-          SizedBox(height: 20),
+          const SizedBox(height: 20),
 
-          // Driver Bio
-          Text(
-            'Short Bio / Experience',
-            style: GoogleFonts.poppins(color: Color(0xFF6C6F79), fontSize: 12, fontWeight: FontWeight.w500),
+          // SECTION 3: PERSONAL INFORMATION
+          _buildFormSectionHeader(
+            sectionNumber: '3',
+            title: 'About You',
           ),
-          SizedBox(height: 8),
-          TextFormField(
-            controller: _bioController,
-            maxLines: 2,
-            style: GoogleFonts.poppins(color: Color(0xFF121214), fontSize: 14),
-            decoration: _buildInputDecoration('Describe your experience...', Icons.info_outline),
-            validator: (value) => value == null || value.trim().isEmpty ? 'Bio is required' : null,
-          ),
-          SizedBox(height: 20),
+          const SizedBox(height: 12),
 
           // Gender Selection Dropdown
-          Text(
-            'Gender',
-            style: GoogleFonts.poppins(color: Color(0xFF6C6F79), fontSize: 12, fontWeight: FontWeight.w500),
-          ),
-          SizedBox(height: 8),
+          _buildFieldLabel('Gender', isRequired: true),
+          const SizedBox(height: 6),
           DropdownButtonFormField<String>(
             value: _selectedGender,
-            style: GoogleFonts.poppins(color: Color(0xFF121214), fontSize: 14, fontWeight: FontWeight.w500),
+            style: GoogleFonts.poppins(color: const Color(0xFF121214), fontSize: 14, fontWeight: FontWeight.w500),
             decoration: _buildInputDecoration('Select Gender', Icons.people_outline),
             dropdownColor: Colors.white,
-            icon: Icon(Icons.keyboard_arrow_down_rounded, color: Color(0xFF6C6F79)),
+            icon: const Icon(Icons.keyboard_arrow_down_rounded, color: Color(0xFF6C6F79)),
             isExpanded: true,
-            borderRadius: BorderRadius.circular(24),
+            borderRadius: BorderRadius.circular(12),
             items: [
               DropdownMenuItem(
                 value: 'MALE',
-                child: Text('Male', style: GoogleFonts.poppins(color: Color(0xFF121214), fontSize: 14)),
+                child: Text('Male', style: GoogleFonts.poppins(color: const Color(0xFF121214), fontSize: 14)),
               ),
               DropdownMenuItem(
                 value: 'FEMALE',
-                child: Text('Female', style: GoogleFonts.poppins(color: Color(0xFF121214), fontSize: 14)),
+                child: Text('Female', style: GoogleFonts.poppins(color: const Color(0xFF121214), fontSize: 14)),
               ),
               DropdownMenuItem(
                 value: 'OTHER',
-                child: Text('Other', style: GoogleFonts.poppins(color: Color(0xFF121214), fontSize: 14)),
+                child: Text('Other', style: GoogleFonts.poppins(color: const Color(0xFF121214), fontSize: 14)),
               ),
             ],
             onChanged: (val) {
@@ -1473,22 +1624,67 @@ class _BecomeDriverScreenState extends State<BecomeDriverScreen> {
               }
             },
           ),
-          SizedBox(height: 24),
+          const SizedBox(height: 14),
 
-          // Upload Document Cards section
-          Text(
-            'Upload Verification Documents 📁',
-            style: GoogleFonts.poppins(color: Color(0xFF121214), fontSize: 14, fontWeight: FontWeight.bold),
+          // Driver Bio / Experience
+          _buildFieldLabel('Driving Experience', isRequired: true),
+          const SizedBox(height: 6),
+          TextFormField(
+            controller: _bioController,
+            maxLines: 2,
+            style: GoogleFonts.poppins(color: const Color(0xFF121214), fontSize: 14),
+            decoration: _buildInputDecoration('e.g. 2 years delivery experience in local area', Icons.info_outline),
+            validator: (value) => value == null || value.trim().isEmpty ? 'Driving experience is required' : null,
           ),
-          SizedBox(height: 4),
-          Text(
-            'Upload your actual documents from your gallery to verify your profile:',
-            style: GoogleFonts.poppins(color: Color(0xFF6C6F79), fontSize: 11),
+          const SizedBox(height: 20),
+
+          // SECTION 4: UPLOAD DOCUMENTS
+          _buildFormSectionHeader(
+            sectionNumber: '4',
+            title: 'Upload Document Photos',
           ),
-          SizedBox(height: 16),
+          const SizedBox(height: 10),
+
+          // Mandatory notice banner
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            decoration: BoxDecoration(
+              color: const Color(0xFFFDEBEC),
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: const Color(0xFFF9C8CE)),
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Icon(Icons.info_outline_rounded, color: Color(0xFFE31C2E), size: 18),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: RichText(
+                    text: TextSpan(
+                      style: GoogleFonts.poppins(
+                        color: const Color(0xFF900B17),
+                        fontSize: 12,
+                        height: 1.4,
+                      ),
+                      children: const [
+                        TextSpan(
+                          text: 'Mandatory Documents:\n',
+                          style: TextStyle(fontWeight: FontWeight.bold),
+                        ),
+                        TextSpan(
+                          text: 'Aadhaar Card, Driving License, and RC Book are compulsory to upload. Max file size: 1 MB each.',
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
 
           _buildDocumentUploadCard(
-            title: 'Aadhaar Card Front',
+            title: 'Aadhaar Card (Front Side) * (Mandatory)',
             documentType: 'AADHAAR_FRONT',
             pickedFile: _aadharFrontFile,
             defaultUrl: _aadharFrontController.text,
@@ -1497,7 +1693,7 @@ class _BecomeDriverScreenState extends State<BecomeDriverScreen> {
           ),
 
           _buildDocumentUploadCard(
-            title: 'Aadhaar Card Back',
+            title: 'Aadhaar Card (Back Side) * (Mandatory)',
             documentType: 'AADHAAR_BACK',
             pickedFile: _aadharBackFile,
             defaultUrl: _aadharBackController.text,
@@ -1506,16 +1702,7 @@ class _BecomeDriverScreenState extends State<BecomeDriverScreen> {
           ),
 
           _buildDocumentUploadCard(
-            title: 'PAN Card',
-            documentType: 'PAN_CARD',
-            pickedFile: _panCardFile,
-            defaultUrl: _panCardController.text,
-            onTap: () => _pickDocument('PAN_CARD', driverProvider),
-            profile: driverProvider.profile,
-          ),
-
-          _buildDocumentUploadCard(
-            title: 'Driving License Front',
+            title: 'Driving License (Front Side) * (Mandatory)',
             documentType: 'DRIVING_LICENSE_FRONT',
             pickedFile: _dlFrontFile,
             defaultUrl: _dlFrontController.text,
@@ -1524,7 +1711,7 @@ class _BecomeDriverScreenState extends State<BecomeDriverScreen> {
           ),
 
           _buildDocumentUploadCard(
-            title: 'Driving License Back',
+            title: 'Driving License (Back Side) * (Mandatory)',
             documentType: 'DRIVING_LICENSE_BACK',
             pickedFile: _dlBackFile,
             defaultUrl: _dlBackController.text,
@@ -1533,7 +1720,7 @@ class _BecomeDriverScreenState extends State<BecomeDriverScreen> {
           ),
 
           _buildDocumentUploadCard(
-            title: 'RC Book (Registration Certificate)',
+            title: 'RC Book (Vehicle RC) * (Mandatory)',
             documentType: 'RC_BOOK',
             pickedFile: _rcBookFile,
             defaultUrl: _rcBookController.text,
@@ -1542,14 +1729,23 @@ class _BecomeDriverScreenState extends State<BecomeDriverScreen> {
           ),
 
           _buildDocumentUploadCard(
-            title: 'Vehicle Insurance',
+            title: 'PAN Card (Optional)',
+            documentType: 'PAN_CARD',
+            pickedFile: _panCardFile,
+            defaultUrl: _panCardController.text,
+            onTap: () => _pickDocument('PAN_CARD', driverProvider),
+            profile: driverProvider.profile,
+          ),
+
+          _buildDocumentUploadCard(
+            title: 'Vehicle Insurance (Optional)',
             documentType: 'INSURANCE',
             pickedFile: _insuranceFile,
             defaultUrl: _insuranceController.text,
             onTap: () => _pickDocument('INSURANCE', driverProvider),
             profile: driverProvider.profile,
           ),
-          SizedBox(height: 16),
+          const SizedBox(height: 20),
 
           // Submit button
           ElevatedButton(
@@ -1557,55 +1753,142 @@ class _BecomeDriverScreenState extends State<BecomeDriverScreen> {
               backgroundColor: const Color(0xFFE31C2E),
               foregroundColor: Colors.white,
               padding: const EdgeInsets.symmetric(vertical: 16),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
               elevation: 0,
-              minimumSize: const Size(double.infinity, 50),
+              minimumSize: const Size(double.infinity, 52),
             ),
             onPressed: () => _submitApplication(driverProvider),
             child: driverProvider.isLoading
-                ? SizedBox(
-                    width: 20,
-                    height: 20,
+                ? const SizedBox(
+                    width: 22,
+                    height: 22,
                     child: CircularProgressIndicator(
-                      strokeWidth: 2,
+                      strokeWidth: 2.2,
                       valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
                     ),
                   )
-                : Text(
-                    'Submit Application',
-                    style: GoogleFonts.poppins(fontSize: 15, fontWeight: FontWeight.w500),
+                : Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text(
+                        'Submit Application',
+                        style: GoogleFonts.poppins(fontSize: 15, fontWeight: FontWeight.w600),
+                      ),
+                      const SizedBox(width: 8),
+                      const Icon(Icons.arrow_forward_rounded, size: 18),
+                    ],
                   ),
           ),
-          SizedBox(height: 20),
+          const SizedBox(height: 12),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const Icon(Icons.lock_outline_rounded, size: 13, color: Color(0xFF6C6F79)),
+              const SizedBox(width: 4),
+              Text(
+                'Documents are verified securely within 24 hours',
+                style: GoogleFonts.poppins(
+                  fontSize: 11,
+                  color: const Color(0xFF6C6F79),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 20),
         ],
       ),
     );
   }
 
-  InputDecoration _buildInputDecoration(String hint, IconData icon) {
+  Widget _buildFormSectionHeader({
+    required String sectionNumber,
+    required String title,
+  }) {
+    return Row(
+      children: [
+        Container(
+          width: 22,
+          height: 22,
+          decoration: const BoxDecoration(
+            color: Color(0xFFFDEBEC),
+            shape: BoxShape.circle,
+          ),
+          alignment: Alignment.center,
+          child: Text(
+            sectionNumber,
+            style: GoogleFonts.poppins(
+              color: const Color(0xFFE31C2E),
+              fontSize: 11,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Text(
+          title,
+          style: GoogleFonts.poppins(
+            color: const Color(0xFF121214),
+            fontSize: 14.5,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildFieldLabel(String label, {bool isRequired = false}) {
+    return Row(
+      children: [
+        Text(
+          label,
+          style: GoogleFonts.poppins(
+            color: const Color(0xFF121214),
+            fontSize: 12.5,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        if (isRequired) ...[
+          const SizedBox(width: 3),
+          const Text(
+            '*',
+            style: TextStyle(
+              color: Color(0xFFE31C2E),
+              fontSize: 13,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
+  InputDecoration _buildInputDecoration(String hint, IconData icon, {String? helperText}) {
     return InputDecoration(
       hintText: hint,
-      hintStyle: GoogleFonts.poppins(color: Color(0xFFB0B8C4), fontSize: 13),
-      prefixIcon: Icon(icon, color: const Color(0xFFB0B8C4), size: 20),
+      helperText: helperText,
+      helperMaxLines: 1,
+      helperStyle: GoogleFonts.poppins(color: const Color(0xFF6C6F79), fontSize: 11),
+      hintStyle: GoogleFonts.poppins(color: const Color(0xFFA2A5AE), fontSize: 13),
+      prefixIcon: Icon(icon, color: const Color(0xFF6C6F79), size: 20),
       filled: true,
-      fillColor: Colors.white,
+      fillColor: const Color(0xFFF8F9FA),
       isDense: true,
       contentPadding: const EdgeInsets.symmetric(vertical: 14, horizontal: 16),
       enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(12),
         borderSide: const BorderSide(color: Color(0xFFE7E7EB)),
       ),
       focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(12),
         borderSide: const BorderSide(color: Color(0xFFE31C2E), width: 1.5),
       ),
       errorBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(12),
         borderSide: const BorderSide(color: Colors.redAccent, width: 1.2),
       ),
       focusedErrorBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(24),
-        borderSide: const BorderSide(color: Colors.redAccent, width: 1.5),
+        borderRadius: BorderRadius.circular(12),
+        borderSide: const BorderSide(color: Color(0xFFE31C2E), width: 1.5),
       ),
       errorStyle: GoogleFonts.poppins(color: Colors.redAccent, fontSize: 11),
     );
