@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:image_picker/image_picker.dart';
 import 'package:riderzz_app/features/auth/providers/auth_provider.dart';
 import 'package:riderzz_app/features/support/providers/support_provider.dart';
 import 'package:riderzz_app/core/utils/no_emoji_input_formatter.dart';
@@ -18,8 +17,6 @@ class TicketDetailsScreen extends StatefulWidget {
 class _TicketDetailsScreenState extends State<TicketDetailsScreen> {
   final TextEditingController _messageController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
-  final ImagePicker _picker = ImagePicker();
-  bool _isUploadingAttachment = false;
 
   @override
   void initState() {
@@ -74,55 +71,6 @@ class _TicketDetailsScreenState extends State<TicketDetailsScreen> {
           ),
         );
       }
-    }
-  }
-
-  void _pickAndUploadAttachment() async {
-    try {
-      final XFile? image = await _picker.pickImage(
-        source: ImageSource.gallery,
-        imageQuality: 80,
-      );
-
-      if (image == null) return;
-
-      setState(() {
-        _isUploadingAttachment = true;
-      });
-
-      final success = await context.read<SupportProvider>().uploadTicketAttachment(
-        ticketId: widget.ticketId,
-        filePath: image.path,
-      );
-
-      setState(() {
-        _isUploadingAttachment = false;
-      });
-
-      if (success) {
-        _scrollToBottom();
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Attachment uploaded successfully! 📁'),
-              backgroundColor: Color(0xFF15803D),
-            ),
-          );
-        }
-      } else {
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Failed to upload attachment'),
-              backgroundColor: Color(0xFFEF4444),
-            ),
-          );
-        }
-      }
-    } catch (e) {
-      setState(() {
-        _isUploadingAttachment = false;
-      });
     }
   }
 
@@ -194,6 +142,10 @@ class _TicketDetailsScreenState extends State<TicketDetailsScreen> {
         backgroundColor: Colors.white,
         elevation: 0,
         scrolledUnderElevation: 0,
+        leading: IconButton(
+          onPressed: () => Navigator.pop(context),
+          icon: const Icon(Icons.arrow_back_ios_new_rounded, color: Color(0xFF0F172A), size: 19),
+        ),
         title: Consumer<SupportProvider>(
           builder: (context, provider, _) {
             final ticket = provider.selectedTicket;
@@ -554,48 +506,41 @@ class _TicketDetailsScreenState extends State<TicketDetailsScreen> {
                       ),
               ),
 
-              // Bottom Input & Attach Bar
-              if (_isUploadingAttachment)
-                const LinearProgressIndicator(
-                  backgroundColor: Color(0xFFE2E8F0),
-                  valueColor: AlwaysStoppedAnimation<Color>(Color(0xFFD90429)),
-                ),
-
+              // Bottom Message Input Bar
               Container(
                 decoration: const BoxDecoration(
                   color: Colors.white,
                   border: Border(top: BorderSide(color: Color(0xFFE2E8F0))),
                 ),
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                 child: SafeArea(
                   child: Row(
                     children: [
-                      // Attach Button
-                      IconButton(
-                        icon: const Icon(Icons.add_photo_alternate_rounded, color: Color(0xFF64748B), size: 24),
-                        onPressed: _pickAndUploadAttachment,
-                      ),
                       // Text input field
                       Expanded(
                         child: Container(
-                          height: 40,
+                          height: 44,
                           decoration: BoxDecoration(
                             color: const Color(0xFFF1F5F9),
-                            borderRadius: BorderRadius.circular(20),
+                            borderRadius: BorderRadius.circular(22),
                             border: Border.all(color: const Color(0xFFE2E8F0)),
                           ),
                           padding: const EdgeInsets.symmetric(horizontal: 16),
-                          child: TextField(
-                            controller: _messageController,
-                            inputFormatters: [
-                              NoEmojiInputFormatter(),
-                            ],
-                            style: GoogleFonts.outfit(fontSize: 14, color: const Color(0xFF0F172A)),
-                            decoration: InputDecoration(
-                              hintText: 'Type your message...',
-                              hintStyle: GoogleFonts.outfit(color: const Color(0xFF94A3B8), fontSize: 13.5),
-                              border: InputBorder.none,
-                              contentPadding: const EdgeInsets.symmetric(vertical: 10),
+                          child: Center(
+                            child: TextField(
+                              controller: _messageController,
+                              textAlignVertical: TextAlignVertical.center,
+                              inputFormatters: [
+                                NoEmojiInputFormatter(),
+                              ],
+                              style: GoogleFonts.outfit(fontSize: 14, color: const Color(0xFF0F172A)),
+                              decoration: InputDecoration(
+                                hintText: 'Type your message here...',
+                                hintStyle: GoogleFonts.outfit(color: const Color(0xFF94A3B8), fontSize: 13.5),
+                                border: InputBorder.none,
+                                isDense: true,
+                                contentPadding: EdgeInsets.zero,
+                              ),
                             ),
                           ),
                         ),

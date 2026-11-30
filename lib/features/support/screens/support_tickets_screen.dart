@@ -12,22 +12,35 @@ class SupportTicketsScreen extends StatefulWidget {
   State<SupportTicketsScreen> createState() => _SupportTicketsScreenState();
 }
 
-class _SupportTicketsScreenState extends State<SupportTicketsScreen> with SingleTickerProviderStateMixin {
+class _SupportTicketsScreenState extends State<SupportTicketsScreen>
+    with SingleTickerProviderStateMixin {
   late TabController _tabController;
   final TextEditingController _searchController = TextEditingController();
   String _searchQuery = "";
   String? _selectedStatus;
 
   // Status mapping to indices
-  final List<String?> _statusFilters = [null, 'OPEN', 'IN_PROGRESS', 'RESOLVED', 'CLOSED'];
-  final List<String> _tabLabels = ['All', 'Open', 'In Progress', 'Resolved', 'Closed'];
+  final List<String?> _statusFilters = [
+    null,
+    'OPEN',
+    'IN_PROGRESS',
+    'RESOLVED',
+    'CLOSED',
+  ];
+  final List<String> _tabLabels = [
+    'All',
+    'Open',
+    'In Progress',
+    'Resolved',
+    'Closed',
+  ];
 
   @override
   void initState() {
     super.initState();
     _tabController = TabController(length: _statusFilters.length, vsync: this);
     _tabController.addListener(_handleTabChange);
-    
+
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _fetchTickets();
     });
@@ -41,10 +54,7 @@ class _SupportTicketsScreenState extends State<SupportTicketsScreen> with Single
   }
 
   void _fetchTickets() {
-    context.read<SupportProvider>().fetchTickets(
-      status: null,
-      force: true,
-    );
+    context.read<SupportProvider>().fetchTickets(status: null, force: true);
   }
 
   @override
@@ -104,8 +114,18 @@ class _SupportTicketsScreenState extends State<SupportTicketsScreen> with Single
     try {
       final dateTime = DateTime.parse(dateStr);
       final months = [
-        'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 
-        'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
+        'Jan',
+        'Feb',
+        'Mar',
+        'Apr',
+        'May',
+        'Jun',
+        'Jul',
+        'Aug',
+        'Sep',
+        'Oct',
+        'Nov',
+        'Dec',
       ];
       final day = dateTime.day.toString().padLeft(2, '0');
       final month = months[dateTime.month - 1];
@@ -125,79 +145,99 @@ class _SupportTicketsScreenState extends State<SupportTicketsScreen> with Single
         backgroundColor: Colors.white,
         elevation: 0,
         scrolledUnderElevation: 0,
+        leading: IconButton(
+          onPressed: () => Navigator.pop(context),
+          icon: const Icon(Icons.arrow_back_ios_new_rounded, color: Color(0xFF0F172A), size: 19),
+        ),
         title: Text(
           'Help & Support',
           style: GoogleFonts.plusJakartaSans(
-            fontWeight: FontWeight.w800,
-            fontSize: 20,
+            fontWeight: FontWeight.w700,
+            fontSize: 18,
             color: const Color(0xFF0F172A),
           ),
         ),
         centerTitle: true,
         bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(100),
-          child: Column(
-            children: [
-              // Search Input Field
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
-                child: Container(
-                  height: 46,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFF1F5F9),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: TextField(
-                    controller: _searchController,
-                    onChanged: (val) {
-                      setState(() {
-                        _searchQuery = val.trim().toLowerCase();
-                      });
-                    },
-                    decoration: InputDecoration(
-                      hintText: 'Search tickets by number, subject...',
-                      hintStyle: GoogleFonts.outfit(
-                        color: const Color(0xFF94A3B8),
+          preferredSize: const Size.fromHeight(106),
+          child: Container(
+            decoration: const BoxDecoration(
+              color: Colors.white,
+              border: Border(
+                bottom: BorderSide(color: Color(0xFFE2E8F0), width: 1),
+              ),
+            ),
+            child: Column(
+              children: [
+                // Rounded Search Input Field
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
+                  child: Container(
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF8FAFC),
+                      borderRadius: BorderRadius.circular(24),
+                      border: Border.all(color: const Color(0xFFE2E8F0)),
+                    ),
+                    child: TextField(
+                      controller: _searchController,
+                      onChanged: (val) {
+                        setState(() {
+                          _searchQuery = val.trim().toLowerCase();
+                        });
+                      },
+                      style: GoogleFonts.outfit(
+                        color: const Color(0xFF0F172A),
                         fontSize: 14,
+                        fontWeight: FontWeight.w500,
                       ),
-                      prefixIcon: const Icon(Icons.search_rounded, color: Color(0xFF64748B), size: 20),
-                      suffixIcon: _searchQuery.isNotEmpty
-                          ? IconButton(
-                              icon: const Icon(Icons.clear_rounded, size: 18, color: Color(0xFF64748B)),
-                              onPressed: () {
-                                _searchController.clear();
-                                setState(() {
-                                  _searchQuery = "";
-                                });
-                              },
-                            )
-                          : null,
-                      border: InputBorder.none,
-                      contentPadding: const EdgeInsets.symmetric(vertical: 12),
+                      decoration: InputDecoration(
+                        hintText: 'Search by ticket ID, subject, or category',
+                        hintStyle: GoogleFonts.outfit(
+                          color: const Color(0xFF94A3B8),
+                          fontSize: 13.5,
+                        ),
+                        prefixIcon: const Icon(Icons.search_rounded, color: Color(0xFF64748B), size: 20),
+                        suffixIcon: _searchQuery.isNotEmpty
+                            ? IconButton(
+                                icon: const Icon(Icons.close_rounded, size: 18, color: Color(0xFF64748B)),
+                                onPressed: () {
+                                  _searchController.clear();
+                                  setState(() {
+                                    _searchQuery = "";
+                                  });
+                                },
+                              )
+                            : null,
+                        border: InputBorder.none,
+                        contentPadding: const EdgeInsets.symmetric(vertical: 11),
+                      ),
                     ),
                   ),
                 ),
-              ),
-              // Tabs for Ticket status
-              TabBar(
-                controller: _tabController,
-                isScrollable: true,
-                tabAlignment: TabAlignment.start,
-                labelColor: const Color(0xFFD90429),
-                unselectedLabelColor: const Color(0xFF64748B),
-                indicatorColor: const Color(0xFFD90429),
-                indicatorSize: TabBarIndicatorSize.label,
-                labelStyle: GoogleFonts.plusJakartaSans(
-                  fontWeight: FontWeight.w700,
-                  fontSize: 13,
+                // Tabs for Ticket status
+                TabBar(
+                  controller: _tabController,
+                  isScrollable: true,
+                  tabAlignment: TabAlignment.start,
+                  dividerColor: Colors.transparent,
+                  labelColor: const Color(0xFFD90429),
+                  unselectedLabelColor: const Color(0xFF64748B),
+                  indicatorColor: const Color(0xFFD90429),
+                  indicatorWeight: 2.5,
+                  indicatorSize: TabBarIndicatorSize.label,
+                  labelStyle: GoogleFonts.plusJakartaSans(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 13,
+                  ),
+                  unselectedLabelStyle: GoogleFonts.plusJakartaSans(
+                    fontWeight: FontWeight.w500,
+                    fontSize: 13,
+                  ),
+                  tabs: _tabLabels.map((lbl) => Tab(text: lbl)).toList(),
                 ),
-                unselectedLabelStyle: GoogleFonts.plusJakartaSans(
-                  fontWeight: FontWeight.w600,
-                  fontSize: 13,
-                ),
-                tabs: _tabLabels.map((lbl) => Tab(text: lbl)).toList(),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -216,14 +256,19 @@ class _SupportTicketsScreenState extends State<SupportTicketsScreen> with Single
           // Apply local status filter
           if (_selectedStatus != null) {
             filteredTickets = filteredTickets
-                .where((t) => t.status.toUpperCase() == _selectedStatus!.toUpperCase())
+                .where(
+                  (t) =>
+                      t.status.toUpperCase() == _selectedStatus!.toUpperCase(),
+                )
                 .toList();
           }
 
           // Apply local search query
           if (_searchQuery.isNotEmpty) {
             filteredTickets = filteredTickets.where((t) {
-              final numMatch = t.ticketNumber.toLowerCase().contains(_searchQuery);
+              final numMatch = t.ticketNumber.toLowerCase().contains(
+                _searchQuery,
+              );
               final subMatch = t.subject.toLowerCase().contains(_searchQuery);
               final catMatch = t.category.toLowerCase().contains(_searchQuery);
               return numMatch || subMatch || catMatch;
@@ -237,25 +282,40 @@ class _SupportTicketsScreenState extends State<SupportTicketsScreen> with Single
               child: ListView(
                 physics: const AlwaysScrollableScrollPhysics(),
                 children: [
-                  SizedBox(height: MediaQuery.of(context).size.height * 0.22),
-                  const Icon(Icons.support_agent_rounded, size: 72, color: Color(0xFFCBD5E1)),
-                  const SizedBox(height: 16),
+                  SizedBox(height: MediaQuery.of(context).size.height * 0.18),
                   Center(
-                    child: Text(
-                      'No Tickets Found',
-                      style: GoogleFonts.plusJakartaSans(
-                        fontWeight: FontWeight.w700,
-                        fontSize: 16,
-                        color: const Color(0xFF475569),
+                    child: Container(
+                      width: 72,
+                      height: 72,
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        shape: BoxShape.circle,
+                        border: Border.all(color: const Color(0xFFE2E8F0)),
+                      ),
+                      child: const Icon(
+                        Icons.support_agent_rounded,
+                        size: 34,
+                        color: Color(0xFF94A3B8),
                       ),
                     ),
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 16),
+                  Center(
+                    child: Text(
+                      'No Support Tickets',
+                      style: GoogleFonts.plusJakartaSans(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 16,
+                        color: const Color(0xFF0F172A),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 6),
                   Center(
                     child: Text(
                       _searchQuery.isNotEmpty
                           ? 'Try adjusting your search query'
-                          : 'You haven\'t raised any support queries yet.',
+                          : 'Tap "Raise Ticket" below to contact support.',
                       textAlign: TextAlign.center,
                       style: GoogleFonts.outfit(
                         fontSize: 13.5,
@@ -300,7 +360,8 @@ class _SupportTicketsScreenState extends State<SupportTicketsScreen> with Single
                           Navigator.push(
                             context,
                             MaterialPageRoute(
-                              builder: (_) => TicketDetailsScreen(ticketId: ticket.id),
+                              builder: (_) =>
+                                  TicketDetailsScreen(ticketId: ticket.id),
                             ),
                           ).then((_) {
                             _fetchTickets(); // reload on pop back
@@ -314,7 +375,8 @@ class _SupportTicketsScreenState extends State<SupportTicketsScreen> with Single
                             children: [
                               // Top Row: Ticket Number & Status
                               Row(
-                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
                                 children: [
                                   Text(
                                     ticket.ticketNumber,
@@ -325,7 +387,10 @@ class _SupportTicketsScreenState extends State<SupportTicketsScreen> with Single
                                     ),
                                   ),
                                   Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 10,
+                                      vertical: 4,
+                                    ),
                                     decoration: BoxDecoration(
                                       color: _getStatusBgColor(ticket.status),
                                       borderRadius: BorderRadius.circular(20),
@@ -335,7 +400,9 @@ class _SupportTicketsScreenState extends State<SupportTicketsScreen> with Single
                                       style: GoogleFonts.plusJakartaSans(
                                         fontWeight: FontWeight.w800,
                                         fontSize: 10.5,
-                                        color: _getStatusTextColor(ticket.status),
+                                        color: _getStatusTextColor(
+                                          ticket.status,
+                                        ),
                                       ),
                                     ),
                                   ),
@@ -354,14 +421,20 @@ class _SupportTicketsScreenState extends State<SupportTicketsScreen> with Single
                                 ),
                               ),
                               const SizedBox(height: 12),
-                              const Divider(color: Color(0xFFF1F5F9), height: 1),
+                              const Divider(
+                                color: Color(0xFFF1F5F9),
+                                height: 1,
+                              ),
                               const SizedBox(height: 12),
                               // Bottom metadata row
                               Row(
                                 children: [
                                   // Category label
                                   Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 8,
+                                      vertical: 3,
+                                    ),
                                     decoration: BoxDecoration(
                                       color: const Color(0xFFF1F5F9),
                                       borderRadius: BorderRadius.circular(6),
@@ -396,7 +469,7 @@ class _SupportTicketsScreenState extends State<SupportTicketsScreen> with Single
                                   ),
                                   const Spacer(),
                                   // Date
-                                  Icon(Icons.access_time_rounded, size: 12.5, color: const Color(0xFF94A3B8)),
+                                  const Icon(Icons.access_time_rounded, size: 12.5, color: Color(0xFF94A3B8)),
                                   const SizedBox(width: 4),
                                   Text(
                                     _formatDate(ticket.createdAt),
@@ -405,6 +478,8 @@ class _SupportTicketsScreenState extends State<SupportTicketsScreen> with Single
                                       color: const Color(0xFF94A3B8),
                                     ),
                                   ),
+                                  const SizedBox(width: 4),
+                                  const Icon(Icons.chevron_right_rounded, size: 16, color: Color(0xFF94A3B8)),
                                 ],
                               ),
                             ],
@@ -429,8 +504,9 @@ class _SupportTicketsScreenState extends State<SupportTicketsScreen> with Single
           });
         },
         backgroundColor: const Color(0xFFD90429),
-        elevation: 4,
-        icon: const Icon(Icons.add_comment_rounded, color: Colors.white, size: 20),
+        elevation: 3,
+        shape: const StadiumBorder(),
+        icon: const Icon(Icons.add_rounded, color: Colors.white, size: 20),
         label: Text(
           'Raise Ticket',
           style: GoogleFonts.plusJakartaSans(
