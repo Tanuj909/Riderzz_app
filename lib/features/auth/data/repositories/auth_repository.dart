@@ -7,6 +7,25 @@ class AuthRepository {
 
   AuthRepository(this._remoteDataSource);
 
+  Future<({String message, int retryAfterSeconds})> sendRegistrationOtp(String mobile) async {
+    return await _remoteDataSource.sendRegistrationOtp(mobile);
+  }
+
+  Future<({String message, int retryAfterSeconds})> sendForgotPasswordOtp(String mobile) async {
+    return await _remoteDataSource.sendForgotPasswordOtp(mobile);
+  }
+
+  Future<({String message, int retryAfterSeconds})> resendRegistrationOtp(String mobile) async {
+    return await _remoteDataSource.resendRegistrationOtp(mobile);
+  }
+
+  Future<({String message, int retryAfterSeconds})> resendForgotPasswordOtp(String mobile) async {
+    return await _remoteDataSource.resendOtpWithPurpose(
+      mobile: mobile,
+      purpose: 'FORGOT_PASSWORD',
+    );
+  }
+
   Future<String> sendOtp(String phone) async {
     return await _remoteDataSource.sendOtp(phone);
   }
@@ -14,28 +33,16 @@ class AuthRepository {
   Future<UserModel> register({
     required String name,
     required String phone,
+    String? email,
     required String password,
     required String otp,
   }) async {
     return await _remoteDataSource.register(
       name: name,
       phone: phone,
-      password: password,
-      otp: otp,
-    );
-  }
-
-  Future<UserModel> registerNoOtp({
-    required String fullName,
-    required String phone,
-    required String email,
-    required String password,
-  }) async {
-    return await _remoteDataSource.registerNoOtp(
-      fullName: fullName,
-      phone: phone,
       email: email,
       password: password,
+      otp: otp,
     );
   }
 

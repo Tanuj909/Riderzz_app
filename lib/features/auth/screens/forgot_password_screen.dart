@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
+import 'package:riderzz_app/core/utils/app_input_formatters.dart';
 import 'package:riderzz_app/features/auth/providers/auth_provider.dart';
 import 'package:riderzz_app/features/auth/widgets/animated_speed_logo.dart';
 
@@ -26,28 +27,56 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     super.dispose();
   }
 
+  void _showSnackBar(String message, {bool isError = false}) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).hideCurrentSnackBar();
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Row(
+          children: [
+            Icon(
+              isError ? Icons.error_outline_rounded : Icons.check_circle_outline_rounded,
+              color: Colors.white,
+              size: 20,
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                message,
+                style: GoogleFonts.outfit(
+                  color: Colors.white,
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ),
+          ],
+        ),
+        backgroundColor: isError ? const Color(0xFFDC2626) : const Color(0xFF16A34A),
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        duration: const Duration(seconds: 3),
+      ),
+    );
+  }
+
   void _handleSendOtp(AuthProvider authProvider) async {
     final phone = _phoneController.text.trim();
-    if (phone.isEmpty || phone.length < 10) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please enter a valid 10-digit phone number')),
-      );
+    final indianPhoneRegex = RegExp(r'^[6-9]\d{9}$');
+    if (phone.isEmpty || !indianPhoneRegex.hasMatch(phone)) {
+      _showSnackBar('Please enter a valid 10-digit Indian phone number', isError: true);
       return;
     }
 
-    final success = await authProvider.forgotPasswordSendOtp(phone);
-    if (success) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('OTP sent successfully')),
-        );
-      }
-    } else {
-      if (mounted && authProvider.errorMessage != null) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(authProvider.errorMessage!)),
-        );
-      }
+    FocusScope.of(context).unfocus();
+    final result = await authProvider.forgotPasswordSendOtp(phone);
+    if (!mounted) return;
+
+    if (result != null) {
+      _showSnackBar(result.message);
+    } else if (authProvider.errorMessage != null) {
+      _showSnackBar(authProvider.errorMessage!, isError: true);
     }
   }
 
@@ -56,17 +85,13 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     final otp = _otpController.text.trim();
     final password = _passwordController.text.trim();
 
-    if (otp.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please enter OTP')),
-      );
+    if (otp.length < 6) {
+      _showSnackBar('Enter 6 Digit OTP!', isError: true);
       return;
     }
-    
-    if (password.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please enter a new password')),
-      );
+
+    if (password.length < 6) {
+      _showSnackBar('Password must be at least 6 characters', isError: true);
       return;
     }
 
@@ -78,16 +103,16 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
 
     if (success) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Password updated successfully. Please login.')),
-        );
-        Navigator.pop(context);
+        _showSnackBar('Password updated successfully. Please login.');
+        if (Navigator.canPop(context)) {
+          Navigator.pop(context);
+        } else {
+          Navigator.pushReplacementNamed(context, '/login');
+        }
       }
     } else {
       if (mounted && authProvider.errorMessage != null) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(authProvider.errorMessage!)),
-        );
+        _showSnackBar(authProvider.errorMessage!, isError: true);
       }
     }
   }
@@ -230,13 +255,14 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                           fontSize: 14,
                         ),
                         decoration: const InputDecoration(
-                          hintText: 'Enter OTP',
+                          hintText: 'Enter 6-digit OTP',
                           hintStyle: TextStyle(color: Color(0xFFB0B8C4)),
                           border: InputBorder.none,
                           isDense: true,
                         ),
                         inputFormatters: [
                           FilteringTextInputFormatter.digitsOnly,
+                          LengthLimitingTextInputFormatter(6),
                         ],
                       ),
                     ),
@@ -273,6 +299,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                             child: TextFormField(
                               controller: _passwordController,
                               obscureText: _obscurePassword,
+                              inputFormatters: [AppInputFormatters.noEmoji],
                               style: const TextStyle(
                                 color: Color(0xFF121214),
                                 fontSize: 14,

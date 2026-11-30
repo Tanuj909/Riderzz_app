@@ -20,9 +20,11 @@ class AuthInterceptor extends Interceptor {
     final noAuthEndpoints = [
       ApiConstants.loginVerifyOtp,
       ApiConstants.sendOtp,
+      ApiConstants.otpSend,
+      ApiConstants.otpResend,
       ApiConstants.register,
-      ApiConstants.registerNoOtp,
       ApiConstants.loginWithPassword,
+      ApiConstants.forgotPassword,
       ApiConstants.refreshToken,
     ];
 
@@ -74,9 +76,11 @@ class AuthInterceptor extends Interceptor {
     final noAuthEndpoints = [
       ApiConstants.loginVerifyOtp,
       ApiConstants.sendOtp,
+      ApiConstants.otpSend,
+      ApiConstants.otpResend,
       ApiConstants.register,
-      ApiConstants.registerNoOtp,
       ApiConstants.loginWithPassword,
+      ApiConstants.forgotPassword,
       ApiConstants.refreshToken,
     ];
 

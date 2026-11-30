@@ -9,6 +9,61 @@ class AuthRemoteDataSource {
 
   AuthRemoteDataSource(this._apiClient);
 
+  ({String message, int retryAfterSeconds}) _parseOtpResponse(
+    dynamic responseData,
+    String defaultMessage,
+  ) {
+    final Map<String, dynamic> body = Map<String, dynamic>.from(responseData);
+    final innerData = body['data'] is Map ? Map<String, dynamic>.from(body['data'] as Map) : null;
+    final message = (innerData?['message'] ?? body['message'] ?? defaultMessage).toString();
+    final rawRetry = innerData?['retryAfterSeconds'] ?? body['retryAfterSeconds'];
+    final retryAfterSeconds = rawRetry is int
+        ? rawRetry
+        : (int.tryParse(rawRetry?.toString() ?? '') ?? 60);
+    return (message: message, retryAfterSeconds: retryAfterSeconds);
+  }
+
+  Future<({String message, int retryAfterSeconds})> sendOtpWithPurpose({
+    required String mobile,
+    required String purpose,
+  }) async {
+    final response = await _apiClient.post(
+      ApiConstants.otpSend,
+      data: {
+        'mobile': mobile,
+        'purpose': purpose,
+      },
+    );
+    return _parseOtpResponse(response.data, 'OTP sent successfully');
+  }
+
+  Future<({String message, int retryAfterSeconds})> sendRegistrationOtp(String mobile) {
+    return sendOtpWithPurpose(mobile: mobile, purpose: 'REGISTRATION');
+  }
+
+  Future<({String message, int retryAfterSeconds})> sendForgotPasswordOtp(String mobile) {
+    return sendOtpWithPurpose(mobile: mobile, purpose: 'FORGOT_PASSWORD');
+  }
+
+  Future<({String message, int retryAfterSeconds})> resendOtpWithPurpose({
+    required String mobile,
+    required String purpose,
+  }) async {
+    final response = await _apiClient.post(
+      ApiConstants.otpResend,
+      data: {
+        'mobile': mobile,
+        'purpose': purpose,
+        'channel': 'TEXT',
+      },
+    );
+    return _parseOtpResponse(response.data, 'OTP resent via text');
+  }
+
+  Future<({String message, int retryAfterSeconds})> resendRegistrationOtp(String mobile) {
+    return resendOtpWithPurpose(mobile: mobile, purpose: 'REGISTRATION');
+  }
+
   Future<String> sendOtp(String phone) async {
     final response = await _apiClient.post(
       ApiConstants.sendOtp,
@@ -24,40 +79,25 @@ class AuthRemoteDataSource {
   Future<UserModel> register({
     required String name,
     required String phone,
+    String? email,
     required String password,
     required String otp,
   }) async {
+    final resolvedEmail = (email != null && email.trim().isNotEmpty)
+        ? email.trim()
+        : '${phone.trim()}@riderzz.com';
     final response = await _apiClient.post(
       ApiConstants.register,
       data: {
         'fullName': name,
         'phone': phone,
-        'email': '${phone.trim()}@riderzz.com',
+        'email': resolvedEmail,
         'password': password,
         'otp': otp,
       },
     );
     final Map<String, dynamic> data = Map<String, dynamic>.from(response.data);
     return UserModel.fromJson(data, name: name, phone: phone);
-  }
-
-  Future<UserModel> registerNoOtp({
-    required String fullName,
-    required String phone,
-    required String email,
-    required String password,
-  }) async {
-    final response = await _apiClient.post(
-      ApiConstants.registerNoOtp,
-      data: {
-        'fullName': fullName,
-        'phone': phone,
-        'email': email,
-        'password': password,
-      },
-    );
-    final Map<String, dynamic> data = Map<String, dynamic>.from(response.data);
-    return UserModel.fromJson(data, name: fullName, phone: phone);
   }
 
   Future<String> loginSendOtp(String phone) async {

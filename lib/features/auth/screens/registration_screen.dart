@@ -1,7 +1,9 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:riderzz_app/core/utils/app_input_formatters.dart';
 import 'package:riderzz_app/features/auth/providers/auth_provider.dart';
 import 'package:riderzz_app/features/auth/widgets/animated_speed_logo.dart';
 
@@ -14,63 +16,148 @@ class RegistrationScreen extends StatefulWidget {
 
 class _RegistrationScreenState extends State<RegistrationScreen> {
   final _phoneController = TextEditingController();
+  final _otpController = TextEditingController();
   final _nameController = TextEditingController();
   final _passwordController = TextEditingController();
   bool _isPhoneValidated = false;
   bool _obscurePassword = true;
+  Timer? _resendTimer;
+  int _resendSeconds = 0;
 
   @override
   void dispose() {
+    _resendTimer?.cancel();
     _phoneController.dispose();
+    _otpController.dispose();
     _nameController.dispose();
     _passwordController.dispose();
     super.dispose();
   }
 
-  void _validateAndContinuePhone() {
+  void _startResendTimer(int seconds) {
+    _resendTimer?.cancel();
+    setState(() {
+      _resendSeconds = seconds > 0 ? seconds : 60;
+    });
+    _resendTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (!mounted) {
+        timer.cancel();
+        return;
+      }
+      if (_resendSeconds <= 1) {
+        timer.cancel();
+        setState(() {
+          _resendSeconds = 0;
+        });
+      } else {
+        setState(() {
+          _resendSeconds--;
+        });
+      }
+    });
+  }
+
+  void _showSnackBar(String message, {bool isError = false}) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).hideCurrentSnackBar();
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Row(
+          children: [
+            Icon(
+              isError ? Icons.error_outline_rounded : Icons.check_circle_outline_rounded,
+              color: Colors.white,
+              size: 20,
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                message,
+                style: GoogleFonts.outfit(
+                  color: Colors.white,
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ),
+          ],
+        ),
+        backgroundColor: isError ? const Color(0xFFDC2626) : const Color(0xFF16A34A),
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        duration: const Duration(seconds: 3),
+      ),
+    );
+  }
+
+  Future<void> _validateAndSendOtp(AuthProvider authProvider) async {
     final phone = _phoneController.text.trim();
 
     // Check if phone number is a valid 10-digit Indian mobile number (starts with 6, 7, 8, or 9)
     final indianPhoneRegex = RegExp(r'^[6-9]\d{9}$');
 
     if (phone.isEmpty || !indianPhoneRegex.hasMatch(phone)) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Please enter a valid 10-digit Indian phone number'),
-        ),
-      );
+      _showSnackBar('Please enter a valid 10-digit Indian phone number', isError: true);
       return;
     }
 
-    setState(() {
-      _isPhoneValidated = true;
-    });
+    FocusScope.of(context).unfocus();
+    final retryAfter = await authProvider.sendRegistrationOtp(phone);
+    if (!mounted) return;
+
+    if (retryAfter != null) {
+      _startResendTimer(retryAfter);
+      setState(() {
+        _isPhoneValidated = true;
+      });
+      _showSnackBar('OTP sent successfully');
+    } else if (authProvider.errorMessage != null) {
+      _showSnackBar(authProvider.errorMessage!, isError: true);
+    }
+  }
+
+  Future<void> _resendOtp(AuthProvider authProvider) async {
+    if (_resendSeconds > 0 || authProvider.isLoading) return;
+    final phone = _phoneController.text.trim();
+    final result = await authProvider.resendRegistrationOtp(phone);
+    if (!mounted) return;
+
+    if (result != null) {
+      _startResendTimer(result.retryAfterSeconds);
+      _showSnackBar(result.message);
+    } else if (authProvider.errorMessage != null) {
+      _showSnackBar(authProvider.errorMessage!, isError: true);
+    }
   }
 
   void _handleRegister(AuthProvider authProvider) async {
+    final otp = _otpController.text.trim();
     final name = _nameController.text.trim();
     final phone = _phoneController.text.trim();
     final password = _passwordController.text;
 
+    if (otp.length < 6) {
+      _showSnackBar('Enter 6 Digit OTP!', isError: true);
+      return;
+    }
+
     if (name.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please enter your full name')),
-      );
+      _showSnackBar('Please enter your full name', isError: true);
       return;
     }
 
     if (password.length < 6) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Password must be at least 6 characters')),
-      );
+      _showSnackBar('Password must be at least 6 characters', isError: true);
       return;
     }
 
-    final success = await authProvider.registerUserNoOtp(
-      fullName: name,
+    final success = await authProvider.registerUser(
+      name: name,
       phone: phone,
       email: '${phone.trim()}@riderzz.com',
       password: password,
+      otp: otp,
     );
 
     if (success) {
@@ -79,9 +166,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
       }
     } else {
       if (mounted && authProvider.errorMessage != null) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(authProvider.errorMessage!)),
-        );
+        _showSnackBar(authProvider.errorMessage!, isError: true);
       }
     }
   }
@@ -204,51 +289,57 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                     ),
                     const SizedBox(height: 24),
 
-                    // Continue Button
-                    Container(
-                      height: 44,
-                      decoration: BoxDecoration(
-                        gradient: const LinearGradient(
-                          colors: [Color(0xFFC62E42), Color(0xFFA31E30)],
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                        ),
-                        borderRadius: BorderRadius.circular(100),
-                        boxShadow: [
-                          BoxShadow(
-                            color: const Color(0xFFC62E42).withOpacity(0.35),
-                            blurRadius: 16,
-                            offset: const Offset(0, 5),
-                          ),
-                        ],
-                      ),
-                      child: ElevatedButton(
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.transparent,
-                          shadowColor: Colors.transparent,
-                          foregroundColor: Colors.white,
-                          elevation: 0,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(100),
-                          ),
-                        ),
-                        onPressed: _validateAndContinuePhone,
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            const Icon(Icons.arrow_forward_rounded, size: 17),
-                            const SizedBox(width: 8),
-                            Text(
-                              'Continue',
-                              style: GoogleFonts.outfit(
-                                fontSize: 15,
-                                fontWeight: FontWeight.w700,
+                    // Get OTP Button
+                    authProvider.isLoading
+                        ? const Center(
+                            child: CircularProgressIndicator(
+                              valueColor: AlwaysStoppedAnimation<Color>(Color(0xFFC62E42)),
+                            ),
+                          )
+                        : Container(
+                            height: 44,
+                            decoration: BoxDecoration(
+                              gradient: const LinearGradient(
+                                colors: [Color(0xFFC62E42), Color(0xFFA31E30)],
+                                begin: Alignment.topLeft,
+                                end: Alignment.bottomRight,
+                              ),
+                              borderRadius: BorderRadius.circular(100),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: const Color(0xFFC62E42).withOpacity(0.35),
+                                  blurRadius: 16,
+                                  offset: const Offset(0, 5),
+                                ),
+                              ],
+                            ),
+                            child: ElevatedButton(
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: Colors.transparent,
+                                shadowColor: Colors.transparent,
+                                foregroundColor: Colors.white,
+                                elevation: 0,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(100),
+                                ),
+                              ),
+                              onPressed: () => _validateAndSendOtp(authProvider),
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  const Icon(Icons.arrow_forward_rounded, size: 17),
+                                  const SizedBox(width: 8),
+                                  Text(
+                                    'Get OTP',
+                                    style: GoogleFonts.outfit(
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
-                          ],
-                        ),
-                      ),
-                    ),
+                          ),
                     const SizedBox(height: 14),
 
                     // Terms text
@@ -281,7 +372,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                       ),
                     ),
                   ] else ...[
-                    // REGISTRATION STEP 2: USER DETAILS INPUT (NO OTP)
+                    // REGISTRATION STEP 2: VERIFY OTP & COMPLETE PROFILE
                     // Heading & Subtext
                     Text(
                       'Complete Profile',
@@ -294,7 +385,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      'Enter your details to create your account',
+                      'Enter the OTP sent to your mobile and complete your details',
                       textAlign: TextAlign.center,
                       style: GoogleFonts.outfit(
                         fontSize: 14,
@@ -329,8 +420,11 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                           ),
                           GestureDetector(
                             onTap: () {
+                              _resendTimer?.cancel();
+                              _otpController.clear();
                               setState(() {
                                 _isPhoneValidated = false;
+                                _resendSeconds = 0;
                               });
                             },
                             child: Text(
@@ -368,6 +462,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                       child: Center(
                         child: TextFormField(
                           controller: _nameController,
+                          inputFormatters: [AppInputFormatters.noEmoji],
                           style: GoogleFonts.outfit(
                             color: const Color(0xFF121214),
                             fontSize: 14,
@@ -412,6 +507,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                             child: TextFormField(
                               controller: _passwordController,
                               obscureText: _obscurePassword,
+                              inputFormatters: [AppInputFormatters.noEmoji],
                               style: GoogleFonts.outfit(
                                 color: const Color(0xFF121214),
                                 fontSize: 14,
@@ -442,6 +538,82 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                             ),
                           ),
                         ],
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+
+                    // OTP Input + 60s Countdown Timer / Resend
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          'OTP',
+                          style: GoogleFonts.outfit(
+                            fontSize: 13,
+                            color: const Color(0xFF6C6F79),
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        if (_resendSeconds > 0)
+                          Text(
+                            'Resend OTP in ${_resendSeconds}s',
+                            style: GoogleFonts.outfit(
+                              fontSize: 12.5,
+                              color: const Color(0xFFC62E42),
+                              fontWeight: FontWeight.w600,
+                            ),
+                          )
+                        else
+                          GestureDetector(
+                            onTap: () => _resendOtp(authProvider),
+                            child: Text(
+                              'Resend OTP',
+                              style: GoogleFonts.outfit(
+                                fontSize: 12.5,
+                                color: const Color(0xFFC62E42),
+                                fontWeight: FontWeight.w700,
+                                decoration: TextDecoration.underline,
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 5),
+                    Container(
+                      height: 40,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF6F6F8),
+                        border: Border.all(color: const Color(0xFFE2E8F0)),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      padding: const EdgeInsets.symmetric(horizontal: 14),
+                      child: Center(
+                        child: TextFormField(
+                          controller: _otpController,
+                          keyboardType: TextInputType.number,
+                          inputFormatters: [
+                            FilteringTextInputFormatter.digitsOnly,
+                            LengthLimitingTextInputFormatter(6),
+                          ],
+                          style: GoogleFonts.outfit(
+                            color: const Color(0xFF121214),
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                            letterSpacing: 2,
+                          ),
+                          decoration: InputDecoration(
+                            hintText: 'Enter 6-digit OTP',
+                            hintStyle: GoogleFonts.outfit(
+                              color: const Color(0xFFA0AEC0),
+                              fontSize: 14,
+                              letterSpacing: 0,
+                              fontWeight: FontWeight.w400,
+                            ),
+                            border: InputBorder.none,
+                            isDense: true,
+                            contentPadding: EdgeInsets.zero,
+                          ),
+                        ),
                       ),
                     ),
                     const SizedBox(height: 18),

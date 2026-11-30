@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:riderzz_app/core/utils/app_input_formatters.dart';
 import 'package:riderzz_app/features/auth/providers/auth_provider.dart';
 import 'package:riderzz_app/features/auth/widgets/animated_speed_logo.dart';
 
@@ -181,6 +182,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           child: TextFormField(
                             controller: _passwordController,
                             obscureText: _obscurePassword,
+                            inputFormatters: [AppInputFormatters.noEmoji],
                             style: GoogleFonts.outfit(
                               color: const Color(0xFF121214),
                               fontSize: 14,

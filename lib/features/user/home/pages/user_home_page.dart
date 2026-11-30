@@ -2610,10 +2610,20 @@ class _CategoryVehiclesSheetContentState extends State<_CategoryVehiclesSheetCon
       }
     } catch (e) {
       if (mounted && !silent) {
-        setState(() {
-          _errorMessage = e.toString().replaceFirst('Exception: ', '');
-          _isLoading = false;
-        });
+        final msg = e.toString().replaceFirst('Exception: ', '');
+        final lower = msg.toLowerCase();
+        if (lower.contains('no active vehicle') || lower.contains('vehicle types found')) {
+          setState(() {
+            _vehicles = [];
+            _errorMessage = null;
+            _isLoading = false;
+          });
+        } else {
+          setState(() {
+            _errorMessage = msg;
+            _isLoading = false;
+          });
+        }
       }
     }
   }
@@ -2832,7 +2842,7 @@ class _CategoryVehiclesSheetContentState extends State<_CategoryVehiclesSheetCon
               ),
               const SizedBox(height: 12),
               Text(
-                'No Vehicles Available',
+                'No Active Vehicle',
                 style: GoogleFonts.outfit(
                   fontSize: 15,
                   fontWeight: FontWeight.bold,

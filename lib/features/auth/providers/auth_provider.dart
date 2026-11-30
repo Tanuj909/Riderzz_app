@@ -63,30 +63,53 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
-  /// Request OTP for a phone number
-  Future<bool> requestOtp(String phone) async {
+  /// Request registration OTP for a mobile number.
+  /// Returns retryAfterSeconds on success, or null on failure.
+  Future<int?> sendRegistrationOtp(String mobile) async {
     _isLoading = true;
     _errorMessage = null;
     notifyListeners();
 
     try {
-      await _authRepository.sendOtp(phone);
+      final result = await _authRepository.sendRegistrationOtp(mobile);
       _isOtpSent = true;
       _isLoading = false;
       notifyListeners();
-      return true;
+      return result.retryAfterSeconds;
     } catch (e) {
       _isLoading = false;
       _errorMessage = e.toString().replaceFirst('Exception: ', '');
       notifyListeners();
-      return false;
+      return null;
     }
   }
 
-  /// Complete registration with user inputs
+  /// Resend registration OTP via TEXT channel for a mobile number.
+  /// Returns ({message, retryAfterSeconds}) on success, or null on failure.
+  Future<({String message, int retryAfterSeconds})?> resendRegistrationOtp(String mobile) async {
+    _isLoading = true;
+    _errorMessage = null;
+    notifyListeners();
+
+    try {
+      final result = await _authRepository.resendRegistrationOtp(mobile);
+      _isOtpSent = true;
+      _isLoading = false;
+      notifyListeners();
+      return result;
+    } catch (e) {
+      _isLoading = false;
+      _errorMessage = e.toString().replaceFirst('Exception: ', '');
+      notifyListeners();
+      return null;
+    }
+  }
+
+  /// Complete registration with user inputs and OTP
   Future<bool> registerUser({
     required String name,
     required String phone,
+    String? email,
     required String password,
     required String otp,
   }) async {
@@ -98,6 +121,7 @@ class AuthProvider extends ChangeNotifier {
       final user = await _authRepository.register(
         name: name,
         phone: phone,
+        email: email,
         password: password,
         otp: otp,
       );
@@ -114,47 +138,7 @@ class AuthProvider extends ChangeNotifier {
       await _uploadFcmTokenAfterLogin();
 
       _isLoading = false;
-      notifyListeners();
-      return true;
-    } catch (e) {
-      _isLoading = false;
-      _errorMessage = e.toString().replaceFirst('Exception: ', '');
-      notifyListeners();
-      return false;
-    }
-  }
-
-  /// Complete registration without OTP
-  Future<bool> registerUserNoOtp({
-    required String fullName,
-    required String phone,
-    required String email,
-    required String password,
-  }) async {
-    _isLoading = true;
-    _errorMessage = null;
-    notifyListeners();
-
-    try {
-      final user = await _authRepository.registerNoOtp(
-        fullName: fullName,
-        phone: phone,
-        email: email,
-        password: password,
-      );
-
-      _currentUser = user;
-      await _storageService.saveAuthData(
-        token: user.token ?? '',
-        refreshToken: user.refreshToken,
-        role: user.role,
-        userId: user.userId,
-      );
-
-      // Phase 2: Upload FCM token after registration
-      await _uploadFcmTokenAfterLogin();
-
-      _isLoading = false;
+      _isOtpSent = false;
       notifyListeners();
       return true;
     } catch (e) {
@@ -400,23 +384,42 @@ class AuthProvider extends ChangeNotifier {
   }
 
   /// Request OTP for Forgot Password
-  Future<bool> forgotPasswordSendOtp(String phone) async {
+  Future<({String message, int retryAfterSeconds})?> forgotPasswordSendOtp(String phone) async {
     _isLoading = true;
     _errorMessage = null;
     notifyListeners();
 
     try {
-      // Reusing the sendOtp logic endpoint
-      await _authRepository.sendOtp(phone);
+      final result = await _authRepository.sendForgotPasswordOtp(phone);
       _isOtpSent = true;
       _isLoading = false;
       notifyListeners();
-      return true;
+      return result;
     } catch (e) {
       _isLoading = false;
       _errorMessage = e.toString().replaceFirst('Exception: ', '');
       notifyListeners();
-      return false;
+      return null;
+    }
+  }
+
+  /// Resend OTP for Forgot Password via TEXT channel
+  Future<({String message, int retryAfterSeconds})?> forgotPasswordResendOtp(String phone) async {
+    _isLoading = true;
+    _errorMessage = null;
+    notifyListeners();
+
+    try {
+      final result = await _authRepository.resendForgotPasswordOtp(phone);
+      _isOtpSent = true;
+      _isLoading = false;
+      notifyListeners();
+      return result;
+    } catch (e) {
+      _isLoading = false;
+      _errorMessage = e.toString().replaceFirst('Exception: ', '');
+      notifyListeners();
+      return null;
     }
   }
 
