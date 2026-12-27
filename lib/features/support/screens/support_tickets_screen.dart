@@ -147,7 +147,11 @@ class _SupportTicketsScreenState extends State<SupportTicketsScreen>
         scrolledUnderElevation: 0,
         leading: IconButton(
           onPressed: () => Navigator.pop(context),
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, color: Color(0xFF0F172A), size: 19),
+          icon: const Icon(
+            Icons.arrow_back_ios_new_rounded,
+            color: Color(0xFF0F172A),
+            size: 19,
+          ),
         ),
         title: Text(
           'Help & Support',
@@ -197,10 +201,18 @@ class _SupportTicketsScreenState extends State<SupportTicketsScreen>
                           color: const Color(0xFF94A3B8),
                           fontSize: 13.5,
                         ),
-                        prefixIcon: const Icon(Icons.search_rounded, color: Color(0xFF64748B), size: 20),
+                        prefixIcon: const Icon(
+                          Icons.search_rounded,
+                          color: Color(0xFF64748B),
+                          size: 20,
+                        ),
                         suffixIcon: _searchQuery.isNotEmpty
                             ? IconButton(
-                                icon: const Icon(Icons.close_rounded, size: 18, color: Color(0xFF64748B)),
+                                icon: const Icon(
+                                  Icons.close_rounded,
+                                  size: 18,
+                                  color: Color(0xFF64748B),
+                                ),
                                 onPressed: () {
                                   _searchController.clear();
                                   setState(() {
@@ -210,7 +222,9 @@ class _SupportTicketsScreenState extends State<SupportTicketsScreen>
                               )
                             : null,
                         border: InputBorder.none,
-                        contentPadding: const EdgeInsets.symmetric(vertical: 11),
+                        contentPadding: const EdgeInsets.symmetric(
+                          vertical: 11,
+                        ),
                       ),
                     ),
                   ),
@@ -469,7 +483,11 @@ class _SupportTicketsScreenState extends State<SupportTicketsScreen>
                                   ),
                                   const Spacer(),
                                   // Date
-                                  const Icon(Icons.access_time_rounded, size: 12.5, color: Color(0xFF94A3B8)),
+                                  const Icon(
+                                    Icons.access_time_rounded,
+                                    size: 12.5,
+                                    color: Color(0xFF94A3B8),
+                                  ),
                                   const SizedBox(width: 4),
                                   Text(
                                     _formatDate(ticket.createdAt),
@@ -479,7 +497,11 @@ class _SupportTicketsScreenState extends State<SupportTicketsScreen>
                                     ),
                                   ),
                                   const SizedBox(width: 4),
-                                  const Icon(Icons.chevron_right_rounded, size: 16, color: Color(0xFF94A3B8)),
+                                  const Icon(
+                                    Icons.chevron_right_rounded,
+                                    size: 16,
+                                    color: Color(0xFF94A3B8),
+                                  ),
                                 ],
                               ),
                             ],

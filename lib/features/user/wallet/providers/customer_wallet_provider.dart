@@ -20,6 +20,10 @@ class CustomerWalletProvider extends ChangeNotifier {
   bool _isSavingBankAccount = false;
   String? _bankAccountError;
 
+  List<CustomerWalletWithdrawalModel> _withdrawals = [];
+  bool _isWithdrawalsLoading = false;
+  String? _withdrawalsError;
+
   CustomerWalletModel? get wallet => _wallet;
   bool get isLoading => _isLoading;
   bool get isCreatingWallet => _isCreatingWallet;
@@ -42,6 +46,10 @@ class CustomerWalletProvider extends ChangeNotifier {
   bool get isBankAccountLoading => _isBankAccountLoading;
   bool get isSavingBankAccount => _isSavingBankAccount;
   String? get bankAccountError => _bankAccountError;
+
+  List<CustomerWalletWithdrawalModel> get withdrawals => _withdrawals;
+  bool get isWithdrawalsLoading => _isWithdrawalsLoading;
+  String? get withdrawalsError => _withdrawalsError;
 
   Future<void> fetchCustomerWallet({bool force = false}) async {
     if (_wallet != null && !force) return;
@@ -233,16 +241,38 @@ class CustomerWalletProvider extends ChangeNotifier {
     }
   }
 
+  Future<void> fetchWithdrawals({bool force = false}) async {
+    if (_withdrawals.isNotEmpty && !force) return;
+
+    _isWithdrawalsLoading = true;
+    _withdrawalsError = null;
+    notifyListeners();
+
+    try {
+      final response = await _repository.fetchWithdrawals();
+      _withdrawals = response.data ?? [];
+      _withdrawalsError = null;
+    } catch (e) {
+      _withdrawalsError = e.toString().replaceFirst('Exception: ', '');
+    } finally {
+      _isWithdrawalsLoading = false;
+      notifyListeners();
+    }
+  }
+
   void clearData() {
     _wallet = null;
     _bankAccount = null;
+    _withdrawals = [];
     _isLoading = false;
     _isCreatingWallet = false;
     _isWithdrawing = false;
     _isBankAccountLoading = false;
     _isSavingBankAccount = false;
+    _isWithdrawalsLoading = false;
     _errorMessage = null;
     _bankAccountError = null;
+    _withdrawalsError = null;
     notifyListeners();
   }
 }

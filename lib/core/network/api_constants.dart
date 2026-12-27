@@ -29,7 +29,8 @@ class ApiConstants {
   static const String bookings = '/bookings';
   static const String customerWallet = '/customer/wallet';
   static const String customerWalletCreate = '/customer/wallet/create';
-  static const String customerWalletWithdraw = '/customer/wallet/withdraw';
+  static const String customerWalletWithdraw = '/customer/wallet/withdraw-request';
+  static const String customerWalletWithdrawals = '/customer/wallet/withdrawals';
   static const String customerBankAccount = '/customer/bank-account';
 
   // Driver Endpoints

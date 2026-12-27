@@ -42,6 +42,20 @@ class CustomerWalletRemoteDataSource {
     );
   }
 
+  Future<ApiResponse<List<CustomerWalletWithdrawalModel>>> fetchWithdrawals() async {
+    final response = await _apiClient.get(ApiConstants.customerWalletWithdrawals);
+    final resMap = Map<String, dynamic>.from(response.data as Map);
+    final rawList = resMap['data'] as List? ?? [];
+    final items = rawList
+        .map((e) => CustomerWalletWithdrawalModel.fromJson(Map<String, dynamic>.from(e as Map)))
+        .toList();
+    return ApiResponse(
+      success: true,
+      message: resMap['message']?.toString() ?? '',
+      data: items,
+    );
+  }
+
   Future<ApiResponse<CustomerBankAccountModel?>> fetchBankAccount() async {
     try {
       final response = await _apiClient.get(ApiConstants.customerBankAccount);

@@ -23,6 +23,10 @@ class CustomerWalletRepository {
     return _remoteDataSource.requestWithdrawal(amount: amount);
   }
 
+  Future<ApiResponse<List<CustomerWalletWithdrawalModel>>> fetchWithdrawals() {
+    return _remoteDataSource.fetchWithdrawals();
+  }
+
   Future<ApiResponse<CustomerBankAccountModel?>> fetchBankAccount() {
     return _remoteDataSource.fetchBankAccount();
   }

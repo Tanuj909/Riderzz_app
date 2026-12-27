@@ -4,6 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import 'package:riderzz_app/features/user/wallet/providers/customer_wallet_provider.dart';
 import 'package:riderzz_app/features/user/wallet/data/models/customer_bank_account_model.dart';
+import 'package:riderzz_app/features/user/wallet/screens/customer_withdrawal_history_screen.dart';
 import 'package:riderzz_app/core/utils/no_emoji_input_formatter.dart';
 
 class CustomerWalletScreen extends StatefulWidget {
@@ -24,20 +25,195 @@ class _CustomerWalletScreenState extends State<CustomerWalletScreen> {
     });
   }
 
-  void _showComingSoonSnackBar([String message = 'Withdraw Feature will be available soon!']) {
-    final displayText = message.toLowerCase().contains('soon')
-        ? message
-        : '$message feature will be available soon!';
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          displayText,
-          style: GoogleFonts.outfit(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w500),
+  void _showWithdrawBottomSheet(BuildContext context, double availableBalance) {
+    final provider = context.read<CustomerWalletProvider>();
+    if (provider.bankAccount == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Please add a bank account first to withdraw funds.',
+            style: GoogleFonts.outfit(color: Colors.white, fontSize: 13),
+          ),
+          backgroundColor: const Color(0xFFE31C2E),
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
         ),
-        behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-        backgroundColor: const Color(0xFF1E1E24),
-      ),
+      );
+      return;
+    }
+
+    final amountController = TextEditingController();
+    final formKey = GlobalKey<FormState>();
+    bool isSubmitting = false;
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (sheetCtx) {
+        return StatefulBuilder(
+          builder: (ctx, setModalState) {
+            return Padding(
+              padding: EdgeInsets.only(bottom: MediaQuery.of(ctx).viewInsets.bottom),
+              child: Container(
+                decoration: const BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+                ),
+                padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+                child: SafeArea(
+                  top: false,
+                  child: Form(
+                    key: formKey,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Center(
+                          child: Container(
+                            width: 40,
+                            height: 4,
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFE2E8F0),
+                              borderRadius: BorderRadius.circular(100),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        Text(
+                          'Withdraw Funds',
+                          style: GoogleFonts.outfit(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w700,
+                            color: const Color(0xFF121214),
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          'Available Balance: ₹${availableBalance.toStringAsFixed(2)}',
+                          style: GoogleFonts.outfit(
+                            fontSize: 13,
+                            color: const Color(0xFF6C6F79),
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        TextFormField(
+                          controller: amountController,
+                          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                          inputFormatters: [
+                            FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d{0,2}')),
+                          ],
+                          style: GoogleFonts.outfit(fontSize: 15, fontWeight: FontWeight.w600),
+                          decoration: InputDecoration(
+                            labelText: 'Amount (₹)',
+                            hintText: 'Enter amount to withdraw',
+                            labelStyle: GoogleFonts.outfit(color: const Color(0xFF6C6F79), fontSize: 13),
+                            filled: true,
+                            fillColor: const Color(0xFFF8F9FA),
+                            contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(14),
+                              borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+                            ),
+                            enabledBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(14),
+                              borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+                            ),
+                            focusedBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(14),
+                              borderSide: const BorderSide(color: Color(0xFFE31C2E), width: 1.5),
+                            ),
+                          ),
+                          validator: (val) {
+                            final parsed = double.tryParse(val?.trim() ?? '');
+                            if (parsed == null || parsed <= 0) {
+                              return 'Enter a valid amount';
+                            }
+                            if (parsed > availableBalance) {
+                              return 'Amount exceeds available balance';
+                            }
+                            return null;
+                          },
+                        ),
+                        const SizedBox(height: 18),
+                        SizedBox(
+                          height: 48,
+                          child: ElevatedButton(
+                            onPressed: isSubmitting
+                                ? null
+                                : () async {
+                                    if (!formKey.currentState!.validate()) return;
+                                    final amt = double.parse(amountController.text.trim());
+                                    setModalState(() => isSubmitting = true);
+                                    final result = await provider.requestWithdrawal(amt);
+                                    if (mounted) {
+                                      setModalState(() => isSubmitting = false);
+                                      if (result != null) {
+                                        Navigator.pop(sheetCtx);
+                                        ScaffoldMessenger.of(context).showSnackBar(
+                                          SnackBar(
+                                            content: Text(
+                                              'Withdrawal request submitted. Amount will be transferred after admin approval.',
+                                              style: GoogleFonts.outfit(color: Colors.white),
+                                            ),
+                                            backgroundColor: const Color(0xFF15803D),
+                                            behavior: SnackBarBehavior.floating,
+                                            shape: RoundedRectangleBorder(
+                                              borderRadius: BorderRadius.circular(10),
+                                            ),
+                                          ),
+                                        );
+                                      } else {
+                                        ScaffoldMessenger.of(context).showSnackBar(
+                                          SnackBar(
+                                            content: Text(
+                                              provider.errorMessage ?? 'Withdrawal request failed',
+                                              style: GoogleFonts.outfit(color: Colors.white),
+                                            ),
+                                            backgroundColor: const Color(0xFFE31C2E),
+                                            behavior: SnackBarBehavior.floating,
+                                            shape: RoundedRectangleBorder(
+                                              borderRadius: BorderRadius.circular(10),
+                                            ),
+                                          ),
+                                        );
+                                      }
+                                    }
+                                  },
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: const Color(0xFFE31C2E),
+                              foregroundColor: Colors.white,
+                              shape: const StadiumBorder(),
+                              elevation: 0,
+                            ),
+                            child: isSubmitting
+                                ? const SizedBox(
+                                    width: 20,
+                                    height: 20,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                      valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                                    ),
+                                  )
+                                : Text(
+                                    'Request Withdrawal',
+                                    style: GoogleFonts.outfit(
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            );
+          },
+        );
+      },
     );
   }
 
@@ -78,29 +254,41 @@ class _CustomerWalletScreenState extends State<CustomerWalletScreen> {
             Padding(
               padding: const EdgeInsets.only(right: 16),
               child: Center(
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-                  decoration: BoxDecoration(
-                    color: isActive
-                        ? const Color(0xFFDCFCE7)
-                        : const Color(0xFFFEE2E2),
-                    borderRadius: BorderRadius.circular(100),
-                    border: Border.all(
-                      color: isActive
-                          ? const Color(0xFF86EFAC)
-                          : const Color(0xFFFCA5A5),
-                      width: 1,
+                child: InkWell(
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const CustomerWithdrawalHistoryScreen(),
+                      ),
+                    );
+                  },
+                  borderRadius: BorderRadius.circular(100),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(100),
+                      border: Border.all(color: const Color(0xFFE2E8F0)),
                     ),
-                  ),
-                  child: Text(
-                    isActive ? 'Active Wallet' : 'Inactive Wallet',
-                    style: GoogleFonts.poppins(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: isActive
-                          ? const Color(0xFF15803D)
-                          : const Color(0xFFB91C1C),
-                      letterSpacing: 0.2,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(
+                          Icons.history_rounded,
+                          size: 15,
+                          color: Color(0xFF121214),
+                        ),
+                        const SizedBox(width: 5),
+                        Text(
+                          'Withdrawal History',
+                          style: GoogleFonts.outfit(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: const Color(0xFF121214),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ),
@@ -370,6 +558,7 @@ class _CustomerWalletScreenState extends State<CustomerWalletScreen> {
   Widget _buildWalletContent(wallet) {
     final balance = wallet?.balance ?? 0.0;
     final holdBalance = wallet?.holdBalance ?? 0.0;
+    final isActive = wallet?.active ?? true;
 
     return SingleChildScrollView(
       physics: const AlwaysScrollableScrollPhysics(),
@@ -399,15 +588,29 @@ class _CustomerWalletScreenState extends State<CustomerWalletScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // "Balance" Label
-                Text(
-                  'Balance',
-                  style: GoogleFonts.outfit(
-                    color: Colors.white70,
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
-                    letterSpacing: 0.3,
-                  ),
+                // "Balance" Label + "Active" Status Text
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      'Balance',
+                      style: GoogleFonts.outfit(
+                        color: Colors.white70,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: 0.3,
+                      ),
+                    ),
+                    Text(
+                      isActive ? 'Active' : 'Inactive',
+                      style: GoogleFonts.outfit(
+                        color: isActive ? const Color(0xFF4ADE80) : const Color(0xFFFCA5A5),
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: 0.3,
+                      ),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 2),
 
@@ -495,7 +698,7 @@ class _CustomerWalletScreenState extends State<CustomerWalletScreen> {
 
           // ── Action: Withdraw ──
           ElevatedButton.icon(
-            onPressed: () => _showComingSoonSnackBar('Withdraw Feature will be available soon!'),
+            onPressed: () => _showWithdrawBottomSheet(context, balance),
             style: ElevatedButton.styleFrom(
               backgroundColor: const Color(0xFFE31C2E),
               foregroundColor: Colors.white,

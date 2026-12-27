@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:riderzz_app/features/driver/home/providers/driver_home_provider.dart';
 import 'package:razorpay_flutter/razorpay_flutter.dart';
-import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:riderzz_app/features/driver/home/pages/driver_reward_congrats_page.dart';
 import 'package:riderzz_app/features/driver/home/pages/driver_bank_accounts_page.dart';
@@ -414,9 +413,7 @@ class _DriverWalletPageState extends State<DriverWalletPage> {
                                         final profile = provider.profile;
  
                                         var options = {
-                                          'key': (dotenv.env['RAZORPAY_KEY_ID'] != null && dotenv.env['RAZORPAY_KEY_ID']!.isNotEmpty)
-                                              ? dotenv.env['RAZORPAY_KEY_ID']!
-                                              : res.razorpayKeyId,
+                                          'key': res.razorpayKeyId,
                                           'amount': (res.amount * 100).toInt(), // Razorpay expects amount in paise
                                           'name': 'Riderzz',
                                           'description': 'Wallet Recharge',

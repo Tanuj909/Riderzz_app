@@ -82,19 +82,29 @@ class _RaiseTicketScreenState extends State<RaiseTicketScreen> {
           SnackBar(
             content: Row(
               children: [
-                const Icon(Icons.check_circle_outline_rounded, color: Colors.white, size: 20),
+                const Icon(
+                  Icons.check_circle_outline_rounded,
+                  color: Colors.white,
+                  size: 20,
+                ),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
                     'Support ticket raised successfully',
-                    style: GoogleFonts.outfit(color: Colors.white, fontSize: 13.5, fontWeight: FontWeight.w500),
+                    style: GoogleFonts.outfit(
+                      color: Colors.white,
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w500,
+                    ),
                   ),
                 ),
               ],
             ),
             backgroundColor: const Color(0xFF16A34A),
             behavior: SnackBarBehavior.floating,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
             margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           ),
         );
@@ -104,19 +114,30 @@ class _RaiseTicketScreenState extends State<RaiseTicketScreen> {
           SnackBar(
             content: Row(
               children: [
-                const Icon(Icons.error_outline_rounded, color: Colors.white, size: 20),
+                const Icon(
+                  Icons.error_outline_rounded,
+                  color: Colors.white,
+                  size: 20,
+                ),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
-                    provider.errorMessage ?? 'Failed to submit ticket. Please try again.',
-                    style: GoogleFonts.outfit(color: Colors.white, fontSize: 13.5, fontWeight: FontWeight.w500),
+                    provider.errorMessage ??
+                        'Failed to submit ticket. Please try again.',
+                    style: GoogleFonts.outfit(
+                      color: Colors.white,
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w500,
+                    ),
                   ),
                 ),
               ],
             ),
             backgroundColor: const Color(0xFFDC2626),
             behavior: SnackBarBehavior.floating,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
             margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           ),
         );
@@ -136,7 +157,11 @@ class _RaiseTicketScreenState extends State<RaiseTicketScreen> {
         scrolledUnderElevation: 0,
         leading: IconButton(
           onPressed: () => Navigator.pop(context),
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, color: Color(0xFF0F172A), size: 19),
+          icon: const Icon(
+            Icons.arrow_back_ios_new_rounded,
+            color: Color(0xFF0F172A),
+            size: 19,
+          ),
         ),
         title: Text(
           'New Support Ticket',
@@ -158,7 +183,9 @@ class _RaiseTicketScreenState extends State<RaiseTicketScreen> {
           child: supportProvider.isLoading
               ? const Center(
                   child: CircularProgressIndicator(
-                    valueColor: AlwaysStoppedAnimation<Color>(Color(0xFFD90429)),
+                    valueColor: AlwaysStoppedAnimation<Color>(
+                      Color(0xFFD90429),
+                    ),
                   ),
                 )
               : Form(
@@ -176,10 +203,12 @@ class _RaiseTicketScreenState extends State<RaiseTicketScreen> {
                           child: ListView.separated(
                             scrollDirection: Axis.horizontal,
                             itemCount: _categories.length,
-                            separatorBuilder: (_, _) => const SizedBox(width: 8),
+                            separatorBuilder: (_, _) =>
+                                const SizedBox(width: 8),
                             itemBuilder: (context, index) {
                               final cat = _categories[index];
-                              final isSelected = _selectedCategory == cat['code'];
+                              final isSelected =
+                                  _selectedCategory == cat['code'];
                               return GestureDetector(
                                 onTap: () {
                                   setState(() {
@@ -188,12 +217,18 @@ class _RaiseTicketScreenState extends State<RaiseTicketScreen> {
                                 },
                                 child: AnimatedContainer(
                                   duration: const Duration(milliseconds: 180),
-                                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 14,
+                                  ),
                                   decoration: BoxDecoration(
-                                    color: isSelected ? const Color(0xFFFEF2F2) : Colors.white,
+                                    color: isSelected
+                                        ? const Color(0xFFFEF2F2)
+                                        : Colors.white,
                                     borderRadius: BorderRadius.circular(100),
                                     border: Border.all(
-                                      color: isSelected ? const Color(0xFFD90429) : const Color(0xFFE2E8F0),
+                                      color: isSelected
+                                          ? const Color(0xFFD90429)
+                                          : const Color(0xFFE2E8F0),
                                       width: isSelected ? 1.4 : 1,
                                     ),
                                   ),
@@ -202,16 +237,22 @@ class _RaiseTicketScreenState extends State<RaiseTicketScreen> {
                                     children: [
                                       Icon(
                                         cat['icon'],
-                                        color: isSelected ? const Color(0xFFD90429) : const Color(0xFF64748B),
+                                        color: isSelected
+                                            ? const Color(0xFFD90429)
+                                            : const Color(0xFF64748B),
                                         size: 16,
                                       ),
                                       const SizedBox(width: 6),
                                       Text(
                                         cat['label'],
                                         style: GoogleFonts.outfit(
-                                          fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+                                          fontWeight: isSelected
+                                              ? FontWeight.w600
+                                              : FontWeight.w500,
                                           fontSize: 13,
-                                          color: isSelected ? const Color(0xFFD90429) : const Color(0xFF334155),
+                                          color: isSelected
+                                              ? const Color(0xFFD90429)
+                                              : const Color(0xFF334155),
                                         ),
                                       ),
                                     ],
@@ -234,7 +275,9 @@ class _RaiseTicketScreenState extends State<RaiseTicketScreen> {
                             final Color pColor = p['color'];
                             return Expanded(
                               child: Padding(
-                                padding: EdgeInsets.only(right: idx < _priorities.length - 1 ? 8 : 0),
+                                padding: EdgeInsets.only(
+                                  right: idx < _priorities.length - 1 ? 8 : 0,
+                                ),
                                 child: GestureDetector(
                                   onTap: () {
                                     setState(() {
@@ -248,7 +291,9 @@ class _RaiseTicketScreenState extends State<RaiseTicketScreen> {
                                       color: isSelected ? pColor : Colors.white,
                                       borderRadius: BorderRadius.circular(100),
                                       border: Border.all(
-                                        color: isSelected ? pColor : const Color(0xFFE2E8F0),
+                                        color: isSelected
+                                            ? pColor
+                                            : const Color(0xFFE2E8F0),
                                         width: 1,
                                       ),
                                     ),
@@ -256,9 +301,13 @@ class _RaiseTicketScreenState extends State<RaiseTicketScreen> {
                                       child: Text(
                                         p['label'],
                                         style: GoogleFonts.outfit(
-                                          fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+                                          fontWeight: isSelected
+                                              ? FontWeight.w600
+                                              : FontWeight.w500,
                                           fontSize: 12.5,
-                                          color: isSelected ? Colors.white : const Color(0xFF475569),
+                                          color: isSelected
+                                              ? Colors.white
+                                              : const Color(0xFF475569),
                                         ),
                                       ),
                                     ),
@@ -312,7 +361,9 @@ class _RaiseTicketScreenState extends State<RaiseTicketScreen> {
                               foregroundColor: Colors.white,
                               shape: const StadiumBorder(),
                               elevation: 2,
-                              shadowColor: const Color(0xFFD90429).withOpacity(0.35),
+                              shadowColor: const Color(
+                                0xFFD90429,
+                              ).withOpacity(0.35),
                             ),
                             child: Text(
                               'Submit Ticket',
@@ -352,9 +403,7 @@ class _RaiseTicketScreenState extends State<RaiseTicketScreen> {
     return TextFormField(
       controller: controller,
       maxLines: maxLines,
-      inputFormatters: [
-        NoEmojiInputFormatter(),
-      ],
+      inputFormatters: [NoEmojiInputFormatter()],
       validator: validator,
       style: GoogleFonts.outfit(
         fontSize: 14.5,
@@ -370,7 +419,10 @@ class _RaiseTicketScreenState extends State<RaiseTicketScreen> {
         ),
         filled: true,
         fillColor: Colors.white,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 16,
+          vertical: 14,
+        ),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
           borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
