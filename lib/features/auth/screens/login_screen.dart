@@ -5,6 +5,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:riderzz_app/core/utils/app_input_formatters.dart';
 import 'package:riderzz_app/features/auth/providers/auth_provider.dart';
 import 'package:riderzz_app/features/auth/widgets/animated_speed_logo.dart';
+import 'package:riderzz_app/features/auth/widgets/terms_privacy_text.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -291,34 +292,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   const SizedBox(height: 14),
 
                   // Terms text
-                  Text.rich(
-                    TextSpan(
-                      text: 'By continuing you agree to our ',
-                      children: [
-                        TextSpan(
-                          text: 'Terms of Service',
-                          style: GoogleFonts.outfit(
-                            color: const Color(0xFFAE1220),
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        const TextSpan(text: ' & '),
-                        TextSpan(
-                          text: 'Privacy Policy',
-                          style: GoogleFonts.outfit(
-                            color: const Color(0xFFAE1220),
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ],
-                    ),
-                    textAlign: TextAlign.center,
-                    style: GoogleFonts.outfit(
-                      fontSize: 11.5,
-                      color: const Color(0xFF6C6F79),
-                      height: 1.6,
-                    ),
-                  ),
+                  const TermsPrivacyText(),
 
                   // Common Switch Redirect (Only shown in Mobile input state)
                   const SizedBox(height: 20),
